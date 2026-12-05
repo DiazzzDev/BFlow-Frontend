@@ -33,6 +33,10 @@ export interface DashboardBalance {
     total: number;
     /** Percent units as returned by API (e.g. 8.4 = 8.4%). */
     percentageChangeLastMonth: number;
+    /** Income registered month to date across all wallets the user belongs to. */
+    monthIncome: number;
+    /** Expenses registered month to date across all wallets the user belongs to. */
+    monthExpenses: number;
 }
 
 export interface DashboardAverages {

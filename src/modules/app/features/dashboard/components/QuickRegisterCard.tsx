@@ -25,6 +25,9 @@ import { getApiErrorMessage } from "@/utils/api/apiMessage";
 import { Button } from "@/components/controls/Button";
 import { useAiReceiptConfirmationStore } from "@/modules/app/features/settings/aiReceiptConfirmationStore";
 import { ReceiptConfirmationModal } from "./ReceiptConfirmationModal";
+import { TabFilter } from "@/components/controls/TabFilter";
+import { Select } from "@/components/controls/Select";
+import { useMutateWallets } from "@/modules/app/features/wallets/hooks/useMutateWallets";
 
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- Wallets can be absent during auth hydration. */
 
@@ -59,16 +62,18 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
     const quickRegisterSchema = createQuickRegisterSchema(t);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [receiptToConfirm, setReceiptToConfirm] = useState<Receipt | null>(null);
+    const [quickType, setQuickType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
     const shouldConfirmAiReceipt = useAiReceiptConfirmationStore(
         (state) => state.shouldConfirmAiReceipt,
     );
     const wallets = useAuthStore((state) => preview && !allowPreviewActions ? [] : state.user?.wallets ?? []);
     const disableActions = preview && !allowPreviewActions;
     const defaultWallet = wallets.find((wallet) => wallet.defaultWallet) ?? wallets[0] ?? null;
+    const { makeDefaultWallet } = useMutateWallets();
     const {
         mutateAsync: registerQuickTransaction,
         isPending,
-    } = useRegisterQuickTransaction();
+    } = useRegisterQuickTransaction(quickType);
     const { mutateAsync: uploadReceipt, isPending: isUploadingReceipt } = useUploadReceipt();
     const { mutateAsync: confirmReceipt, isPending: isConfirmingReceipt } = useConfirmReceipt();
     const isBusy = isPending || isUploadingReceipt || isConfirmingReceipt || Boolean(receiptToConfirm);
@@ -155,9 +160,9 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
 
         toast.promise(promise, {
             loading: t("dashboard.quickRegisterSaving"),
-            success: t("dashboard.quickRegisterSuccess"),
+            success: t(quickType === "INCOME" ? "dashboard.quickIncomeSuccess" : "dashboard.quickRegisterSuccess"),
             error: (error) =>
-                getApiErrorMessage(error, t("dashboard.quickRegisterError")),
+                getApiErrorMessage(error, t(quickType === "INCOME" ? "dashboard.quickIncomeError" : "dashboard.quickRegisterError")),
         });
 
         await promise;
@@ -169,12 +174,17 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
         <section className={preview ? "flex w-full min-w-0 flex-col rounded-3xl border border-light-10 bg-surface/50 p-6 backdrop-blur-3xl sm:p-8" : dashboardCardClass}>
             <div className="flex items-start justify-between gap-3">
                 <p className={preview ? "text-2xl font-semibold tracking-tight text-light sm:text-3xl" : dashboardLabelClass}>{t("dashboard.quickRegister")}</p>
-                <p className="max-w-[55%] truncate text-xs text-helper">
-                    {t("dashboard.walletLabel")}: {preview && !allowPreviewActions ? t("home.productTour.exampleWallet") : defaultWallet?.name ?? t("dashboard.noDefaultWallet")}
-                </p>
+                {wallets.length > 1 && !preview ? (
+                    <div className="flex max-w-[55%] items-center gap-1 text-xs text-helper">
+                        <label htmlFor="quick-register-wallet">{t("dashboard.walletLabel")}:</label>
+                        <Select id="quick-register-wallet" aria-label={t("dashboard.walletLabel")} value={defaultWallet?.id ?? ""} disabled={makeDefaultWallet.isPending} onChange={(event) => makeDefaultWallet.mutate(event.target.value)} className="min-w-0 max-w-40">
+                            {wallets.map((wallet) => <option key={wallet.id} value={wallet.id} disabled={wallet.role.toUpperCase() !== "OWNER"}>{wallet.name}</option>)}
+                        </Select>
+                    </div>
+                ) : <p className="max-w-[55%] truncate text-xs text-helper">{t("dashboard.walletLabel")}: {preview && !allowPreviewActions ? t("home.productTour.exampleWallet") : defaultWallet?.name ?? t("dashboard.noDefaultWallet")}</p>}
             </div>
             {defaultWallet ? (
-                <div className="mt-2 flex items-baseline justify-between gap-3">
+                <div className="my-2 flex items-baseline justify-between gap-3">
                     <span className="text-xs text-helper">{t("dashboard.currentWalletBalance")}</span>
                     <AmountDisplay
                         amount={defaultWallet.balance}
@@ -184,7 +194,8 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
                 </div>
             ) : null}
             <form onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
-                <label htmlFor="dashboard-quick-amount" className="mt-4 block text-xs text-helper">
+                {!preview && <TabFilter options={[{ value: "EXPENSE", label: t("transactions.expenseTab") }, { value: "INCOME", label: t("transactions.incomeTab") }]} selected={quickType} keyFilter="" onChange={(value) => setQuickType(value as "EXPENSE" | "INCOME")} responsive="stretch" fullWidth layoutId="quick-register-type" />}
+                <label htmlFor="dashboard-quick-amount" className="mt-2 block text-xs text-helper">
                     {t("dashboard.amount")}
                 </label>
                 <div className="mt-1.5 flex gap-2">
@@ -206,6 +217,12 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
 
                                     if (formatted !== null) {
                                         field.onChange(formatted);
+                                    }
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        void handleSubmit(onSubmit)();
                                     }
                                 }}
                                 disabled={isBusy || disableActions}
@@ -241,8 +258,8 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
                 <Button
                     type="submit"
                     disabled={isBusy || disableActions}
-                    text={isPending ? t("dashboard.quickRegisterSaving") : t("dashboard.saveExpense")}
-                    className="mt-4 h-11 w-full cursor-pointer rounded-lg bg-primary text-sm font-semibold text-light transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
+                    text={isPending ? t("dashboard.quickRegisterSaving") : quickType === "INCOME" ? t("dashboard.saveIncome") : t("dashboard.saveExpense")}
+                    className={`mt-4 h-11 w-full cursor-pointer rounded-lg text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${quickType === "INCOME" ? "!bg-info hover:!bg-info-dark" : "!bg-primary hover:!bg-primary-dark"}`}
                 />
             </form>
         </section>

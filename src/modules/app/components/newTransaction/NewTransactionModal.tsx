@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { useGetWallets } from "../../features/wallets/hooks/useGetWallets";
 
-import { TransactionForm } from "./forms/TransactionForm";
+import { TransactionForm, type TransactionFormValues } from "./forms/TransactionForm";
 import { TransferForm } from "./forms/TransferForm";
 import {
     getTransactionModalContentKey,
@@ -43,6 +43,7 @@ interface NewTransactionModalProps {
     allowedTypes?: readonly TransactionType[];
     mode?: TransactionModalMode;
     transaction?: Transaction | null;
+    initialValues?: Partial<TransactionFormValues>;
 }
 
 // Shell: title/size + remount content when the modal opens or the target transaction changes
@@ -55,6 +56,7 @@ export const NewTransactionModal = ({
     allowedTypes,
     mode = "create",
     transaction = null,
+    initialValues,
 }: NewTransactionModalProps) => {
     const { t } = useTranslation();
     const visibleTypes = allowedTypes ?? TRANSACTION_TYPE_VALUES;
@@ -78,13 +80,14 @@ export const NewTransactionModal = ({
                     mode,
                     transaction?.id,
                     initialType,
-                )}
+                ) + `-${initialValues?.date ?? ""}`}
                 walletId={walletId}
                 requireWalletSelect={requireWalletSelect}
                 initialType={initialType}
                 allowedTypes={allowedTypes}
                 mode={mode}
                 transaction={transaction}
+                initialValues={initialValues}
                 onClose={() => setIsModalOpen(false)}
             />
         </CustomModal>
@@ -98,6 +101,7 @@ interface NewTransactionModalContentProps {
     allowedTypes?: readonly TransactionType[];
     mode: TransactionModalMode;
     transaction?: Transaction | null;
+    initialValues?: Partial<TransactionFormValues>;
     onClose: () => void;
 }
 
@@ -108,6 +112,7 @@ const NewTransactionModalContent = ({
     allowedTypes,
     mode,
     transaction = null,
+    initialValues,
     onClose,
 }: NewTransactionModalContentProps) => {
     const { t } = useTranslation();
@@ -145,7 +150,7 @@ const NewTransactionModalContent = ({
     const resolvedWalletId = lockType && transaction ? transaction.walletId : needsWalletSelect ? (selectedWallet?.id ?? "") : walletId;
 
     const canShowForms = Boolean(resolvedWalletId);
-    const sharedInitialValues = lockType && transaction ? getTransactionFormInitialValues(transaction) : undefined;
+    const sharedInitialValues = lockType && transaction ? getTransactionFormInitialValues(transaction) : initialValues;
 
     return (
         <div className="flex flex-col gap-4">

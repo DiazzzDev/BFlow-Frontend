@@ -8,16 +8,16 @@ interface BalanceCardProps {
     isLoading: boolean;
     total: number;
     currency: string;
-    averageIncome: number;
-    averageExpenses: number;
+    monthIncome: number;
+    monthExpenses: number;
 }
 
 export const BalanceCard = ({
     isLoading,
     total,
     currency,
-    averageIncome,
-    averageExpenses,
+    monthIncome,
+    monthExpenses,
 }: BalanceCardProps) => {
     const { t } = useTranslation();
 
@@ -38,16 +38,19 @@ export const BalanceCard = ({
             <div className="my-5 border-t border-light-10" />
 
             <p className="text-xs text-helper">{t("dashboard.monthlySummary")}</p>
-            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:divide-x sm:divide-light-10">
-                <div className="flex items-center justify-between gap-3 sm:pr-4">
-                    <p className="text-sm text-light">{t("dashboard.income")}</p>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:divide-x sm:divide-light-10 sm:gap-0">
+                <div className="flex min-w-0 items-center justify-between gap-4 rounded-xl bg-light-5/40 p-4 sm:rounded-none sm:bg-transparent sm:py-2 sm:pl-0 sm:pr-5">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium text-light">{t("dashboard.income")}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-helper">{t("dashboard.monthlyTotalsContext")}</p>
+                    </div>
                     {isLoading ? (
                         <div className="mt-2 h-7 w-28 animate-pulse rounded-md bg-skeleton" />
                     ) : (
-                        <div className="flex items-baseline text-info">
-                            <span className="text-lg font-semibold sm:text-xl">+</span>
+                        <div className="flex shrink-0 items-baseline whitespace-nowrap text-info">
+                            <span className="shrink-0 text-lg font-semibold sm:text-xl">+</span>
                             <AmountDisplay
-                                amount={averageIncome}
+                                amount={monthIncome}
                                 currency={currency}
                                 className="mt-0 text-lg text-info sm:text-xl"
                                 decimalClassName="text-info/75"
@@ -55,15 +58,18 @@ export const BalanceCard = ({
                         </div>
                     )}
                 </div>
-                <div className="flex items-center justify-between gap-3 sm:pl-4">
-                    <p className="text-sm text-light">{t("dashboard.expenses")}</p>
+                <div className="flex min-w-0 items-center justify-between gap-4 rounded-xl bg-light-5/40 p-4 sm:rounded-none sm:bg-transparent sm:py-2 sm:pl-5 sm:pr-0">
+                    <div className="min-w-0">
+                        <p className="text-sm font-medium text-light">{t("dashboard.expenses")}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-helper">{t("dashboard.monthlyTotalsContext")}</p>
+                    </div>
                     {isLoading ? (
                         <div className="mt-2 h-7 w-28 animate-pulse rounded-md bg-skeleton" />
                     ) : (
-                        <div className="flex items-baseline text-danger">
-                            <span className="text-lg font-semibold sm:text-xl">-</span>
+                        <div className="flex shrink-0 items-baseline whitespace-nowrap text-danger">
+                            <span className="shrink-0 text-lg font-semibold sm:text-xl">-</span>
                             <AmountDisplay
-                                amount={averageExpenses}
+                                amount={monthExpenses}
                                 currency={currency}
                                 className="mt-0 text-lg text-danger sm:text-xl"
                                 decimalClassName="text-danger/75"

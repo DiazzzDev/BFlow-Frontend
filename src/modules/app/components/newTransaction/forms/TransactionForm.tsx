@@ -53,7 +53,7 @@ const createTransactionSchema = (t: TFunction) => z
         }
     });
 
-type TransactionFormValues = z.infer<ReturnType<typeof createTransactionSchema>>;
+export type TransactionFormValues = z.infer<ReturnType<typeof createTransactionSchema>>;
 type DatePreset = "today" | "yesterday" | "custom";
 const getDateInputValue = (daysOffset = 0) => {
     const date = new Date();

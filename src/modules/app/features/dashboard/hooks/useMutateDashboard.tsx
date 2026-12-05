@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
     confirmReceipt,
     registerQuickTransaction,
+    registerQuickIncome,
     uploadReceipt,
     waitForReceipt,
 } from "../dashboard.service";
@@ -11,11 +12,11 @@ import { useAuthStore } from "@/auth/authStore";
 import { resolveSession } from "@/auth/services/session.service";
 import { invalidateFinancialQueries } from "@/utils/query/invalidateFinancialQueries";
 
-export const useRegisterQuickTransaction = () => {
+export const useRegisterQuickTransaction = (type: "EXPENSE" | "INCOME" = "EXPENSE") => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (amount: number) => registerQuickTransaction(amount),
+        mutationFn: (amount: number) => type === "INCOME" ? registerQuickIncome(amount) : registerQuickTransaction(amount),
         onSuccess: async () => {
             try {
                 const user = await resolveSession();

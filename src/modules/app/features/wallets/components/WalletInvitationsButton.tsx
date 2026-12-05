@@ -28,7 +28,7 @@ export const WalletInvitationsButton = ({
             <Mail className="h-4 w-4 shrink-0" />
             <span>{t("wallets.invitations")}</span>
             {hasPending ? (
-                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-light">
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary-foreground">
                     {count > 99 ? "99+" : count}
                 </span>
             ) : null}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Receipt, Search } from "lucide-react";
+import { ChevronRight, Receipt } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
@@ -15,7 +15,7 @@ import { RecentActivityRow } from "./RecentActivityRow";
 
 import { TabFilter } from "@/components/controls/TabFilter";
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
-import { Input } from "@/components/controls/Input";
+import { SearchInput } from "@/components/controls/SearchInput";
 
 interface RecentActivityCardProps {
     isLoading: boolean;
@@ -67,18 +67,14 @@ export const RecentActivityCard = ({
             </div>
 
             <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <label className="relative block w-full min-w-0 sm:flex-1 lg:max-w-100">
-                    <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-helper" aria-hidden="true" />
-                    <Input
-                        id="dashboard-activity-search"
-                        type="search"
-                        value={activityQuery}
-                        onChange={(event) => onActivityQueryChange(event.target.value)}
-                        placeholder={t("dashboard.activitySearch")}
-                        aria-label={t("dashboard.activitySearch")}
-                        className="h-9 rounded-full bg-surface-hard pl-8 pr-3 text-xs"
-                    />
-                </label>
+                <SearchInput
+                    id="dashboard-activity-search"
+                    value={activityQuery}
+                    onChange={(event) => onActivityQueryChange(event.target.value)}
+                    placeholder={t("dashboard.activitySearch")}
+                    aria-label={t("dashboard.activitySearch")}
+                    className="sm:flex-1 lg:max-w-100"
+                />
                 <TabFilter
                     options={[
                         { value: "ALL", label: t("dashboard.activityAll") },

@@ -33,10 +33,14 @@ export const SettingsPage = () => {
     const [isCancelSubscriptionModalOpen, setIsCancelSubscriptionModalOpen] = useState(false);
     const [isMfaSetupOpen, setIsMfaSetupOpen] = useState(false);
     const [canChangePassword, setCanChangePassword] = useState(false);
+    const [isFederatedUser, setIsFederatedUser] = useState(false);
     const { mutateAsync: logout, isPending: isLoggingOut } = useLogout();
 
     useEffect(() => {
-        void authService.canChangePassword().then(setCanChangePassword).catch(() => setCanChangePassword(false));
+        void authService.canChangePassword().then((canChange) => {
+            setCanChangePassword(canChange);
+            setIsFederatedUser(canChange && authService.isFederatedUser());
+        }).catch(() => setCanChangePassword(false));
     }, []);
 
     const handleLogout = async () => {
@@ -49,13 +53,17 @@ export const SettingsPage = () => {
         }
     };
 
+    const handleSetFederatedPassword = () => setIsChangePasswordModalOpen(true);
+
     const sectionContent = {
         account: (
             <SettingsAccountSection
                 isLoggingOut={isLoggingOut}
                 onEditProfile={() => setIsProfileModalOpen(true)}
                 onChangePassword={() => setIsChangePasswordModalOpen(true)}
+                onSetPassword={handleSetFederatedPassword}
                 canChangePassword={canChangePassword}
+                isFederatedUser={isFederatedUser}
                 onEnableMfa={() => setIsMfaSetupOpen(true)}
                 onLogout={() => {
                     void handleLogout();
@@ -139,6 +147,7 @@ export const SettingsPage = () => {
                 <ChangePasswordModal
                     isOpen={isChangePasswordModalOpen}
                     onClose={() => setIsChangePasswordModalOpen(false)}
+                    isFederatedUser={isFederatedUser}
                 />
                 <DeleteAccountModal
                     isOpen={isDeleteAccountModalOpen}

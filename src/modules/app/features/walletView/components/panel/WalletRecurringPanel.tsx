@@ -1,20 +1,26 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { Recurring } from "@/modules/app/components/scheduleTransaction/interfaces/Recurring";
-import type { CategoryType } from "@/modules/app/interfaces/Category";
-import type { Periodicity } from "@/modules/app/interfaces/Periodicity";
-import { PERIODICITY_FORM_OPTIONS } from "@/modules/app/interfaces/Periodicity";
-import { Select } from "@/components/controls/Select";
+import type { RecurringFrequency } from "@/modules/app/interfaces/Periodicity";
+import { RECURRING_FREQUENCY_OPTIONS } from "@/modules/app/interfaces/Periodicity";
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
 import { getTransactionAmountClassName } from "@/utils/getTransactionAmountClassName";
+import { Badge } from "@/components/controls/Badge";
+import type { Transaction } from "@/modules/app/interfaces/Transaction";
+import { getAllWalletTransactions } from "../../walletView.service";
 
 interface WalletRecurringPanelProps {
     recurring: Recurring[];
     isLoading: boolean;
     currency: string;
+    onSelectDate: (date: string, future: boolean) => void;
+    onEditRecurring: (recurring: Recurring) => void;
+    walletId: string;
+    onEditTransaction: (transaction: Transaction) => void;
 }
 
 const toDateKey = (date: Date) =>
@@ -31,6 +37,10 @@ const occurrencesForMonth = (recurring: Recurring, month: Date) => {
     const cursor = new Date(start);
     const interval = Math.max(1, recurring.intervalValue);
     const dates: Date[] = [];
+
+    if (recurring.frequency === "ONCE") {
+        return start >= firstDay && start <= lastDay && (!end || start <= end) ? [start] : [];
+    }
 
     while (cursor <= lastDay && dates.length < 40) {
         if (cursor >= firstDay && (!end || cursor <= end)) {
@@ -56,16 +66,22 @@ const occurrencesForMonth = (recurring: Recurring, month: Date) => {
     return dates;
 };
 
-export const WalletRecurringPanel = ({ recurring, isLoading, currency }: WalletRecurringPanelProps) => {
+export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectDate, onEditRecurring, walletId, onEditTransaction }: WalletRecurringPanelProps) => {
     const { t, i18n } = useTranslation();
-    const [type, setType] = useState<"ALL" | CategoryType>("ALL");
-    const [frequency, setFrequency] = useState<"ALL" | Periodicity>("ALL");
+    const [type, setType] = useState<"ALL" | "EXPENSE" | "INCOME" | "TRANSFER">("ALL");
+    const [frequency, setFrequency] = useState<"ALL" | RecurringFrequency>("ALL");
     const [visibleIds, setVisibleIds] = useState<Set<string>>(() => new Set());
     const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    const { data: transactions = [] } = useQuery({
+        queryKey: ["wallet-calendar-transactions", walletId],
+        queryFn: () => getAllWalletTransactions(walletId),
+        enabled: Boolean(walletId),
+        staleTime: 60_000,
+    });
 
     const filteredRecurring = useMemo(
         () => recurring.filter((item) =>
-            (type === "ALL" || item.type === type) && (frequency === "ALL" || item.frequency === frequency),
+            (type !== "TRANSFER" && (type === "ALL" || item.type === type)) && (frequency === "ALL" || item.frequency === frequency),
         ),
         [frequency, recurring, type],
     );
@@ -93,6 +109,17 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency }: WalletR
             return day;
         });
     }, [month]);
+    const todayKey = toDateKey(new Date());
+    const transactionsByDate = useMemo(() => {
+        const prefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+        const map = new Map<string, Transaction[]>();
+        transactions.filter((transaction) => transaction.date.slice(0, 7) === prefix && (type === "ALL" || transaction.type === type))
+            .forEach((transaction) => {
+                const dateKey = transaction.date.slice(0, 10);
+                map.set(dateKey, [...(map.get(dateKey) ?? []), transaction]);
+            });
+        return map;
+    }, [month, transactions, type]);
 
     const toggleVisibility = (id: string) => {
         setVisibleIds((current) => {
@@ -113,15 +140,18 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency }: WalletR
                     {t("walletView.recurringFilters")}
                 </div>
                 <div className="space-y-3">
-                    <Select id="wallet-recurring-type" value={type} onChange={(event) => setType(event.target.value as "ALL" | CategoryType)} aria-label={t("walletView.recurringType")}>
-                        <option value="ALL">{t("walletView.recurringAllTypes")}</option>
-                        <option value="EXPENSE">{t("walletView.expense")}</option>
-                        <option value="INCOME">{t("walletView.income")}</option>
-                    </Select>
-                    <Select id="wallet-recurring-frequency" value={frequency} onChange={(event) => setFrequency(event.target.value as "ALL" | Periodicity)} aria-label={t("walletView.recurringFrequency")}>
-                        <option value="ALL">{t("walletView.recurringAllFrequencies")}</option>
-                        {PERIODICITY_FORM_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </Select>
+                    <div>
+                    <p className="mb-2 text-sm font-semibold text-helper">{t("walletView.recurringType")}</p>
+                    <div className="flex flex-wrap gap-2" aria-label={t("walletView.recurringType")}>
+                        {([["ALL", t("walletView.recurringAllTypes")], ["EXPENSE", t("walletView.expense")], ["INCOME", t("walletView.income")], ["TRANSFER", t("history.transfer")]] as const).map(([value, label]) => <Badge key={value} selected={type === value} onClick={() => setType(value)}>{label}</Badge>)}
+                    </div>
+                    </div>
+                    <div>
+                    <p className="mb-2 text-sm font-semibold text-helper">{t("walletView.recurringFrequency")}</p>
+                    <div className="flex flex-wrap gap-2" aria-label={t("walletView.recurringFrequency")}>
+                        {([["ALL", t("walletView.recurringAllFrequencies")], ...RECURRING_FREQUENCY_OPTIONS.map((option) => [option.value, t(`budgets.periods.${option.value.toLowerCase()}`, { defaultValue: option.label })] as const)] as const).map(([value, label]) => <Badge key={value} selected={frequency === value} onClick={() => setFrequency(value as "ALL" | RecurringFrequency)}>{label}</Badge>)}
+                    </div>
+                    </div>
                 </div>
                 <div className="border-t border-light-10 pt-4">
                     <h2 className="mb-3 text-sm font-semibold text-light">{t("walletView.recurringList")}</h2>
@@ -135,8 +165,8 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency }: WalletR
                                     <li key={item.id} className="flex items-center gap-2 py-2">
                                         <input type="checkbox" checked={checked} onChange={() => toggleVisibility(item.id)} aria-label={item.title} className="size-4 cursor-pointer accent-primary" />
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-sm font-medium text-light">{item.title}</p>
-                                            <p className="text-xs text-helper">{item.frequency.toLowerCase()} · {item.nextExecutionDate}</p>
+                                            <button type="button" onClick={() => onEditRecurring(item)} className="block max-w-full truncate text-left text-sm font-medium text-light hover:text-primary">{item.title}</button>
+                                            <p className="text-xs text-helper">{RECURRING_FREQUENCY_OPTIONS.find((option) => option.value === item.frequency)?.label} · {t("walletView.nextOccurrence", { date: new Intl.DateTimeFormat(i18n.language === "es" ? "es-SV" : "en-US", { day: "numeric", month: "short" }).format(new Date(`${item.nextExecutionDate}T12:00:00`)) })}</p>
                                         </div>
                                         <span className={`text-xs font-semibold ${getTransactionAmountClassName(item.type, item.amount)}`}>{formatCurrency(item.amount, currency)}</span>
                                     </li>
@@ -162,16 +192,21 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency }: WalletR
                         <div key={day} className="border-b border-r border-light-10 py-2 text-center text-sm font-medium text-helper last:border-r-0">{day}</div>
                     ))}
                     {calendarDays.map((day) => {
-                        const entries = calendarItems.get(toDateKey(day)) ?? [];
+                        const dateKey = toDateKey(day);
+                        const entries = calendarItems.get(dateKey) ?? [];
+                        const dayTransactions = transactionsByDate.get(dateKey) ?? [];
+                        const isToday = dateKey === todayKey;
                         return (
-                            <div key={toDateKey(day)} className={`min-h-0 overflow-hidden border-b border-r border-light-10 p-1.5 sm:p-2 ${isSameMonth(day, month) ? "" : "opacity-35"}`}>
-                                <span className="text-sm text-helper">{day.getDate()}</span>
-                                <div className="mt-1 space-y-1 overflow-hidden">
-                                    {entries.slice(0, 2).map((item) => (
-                                        <div key={item.id} className={`truncate border-l-2 px-1 text-xs font-medium ${item.type === "INCOME" ? "border-info text-info" : "border-danger text-danger"}`}>{item.title}</div>
+                            <div key={dateKey} role="button" tabIndex={0} onClick={() => onSelectDate(dateKey, dateKey > todayKey)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelectDate(dateKey, dateKey > todayKey); } }} aria-label={`${dateKey}${isToday ? `, ${t("dates.today")}` : ""}`} className={`min-h-0 overflow-hidden border-b border-r border-light-10 p-1.5 text-left transition-colors hover:bg-primary-5 sm:p-2 ${isSameMonth(day, month) ? "" : "opacity-35"}`}>
+                                <span className={`inline-flex size-7 items-center justify-center rounded-full text-sm ${isToday ? "bg-primary font-semibold text-white" : "text-helper"}`}>{day.getDate()}</span>
+                                <span className="mt-1 hidden space-y-1 overflow-hidden sm:block">
+                                    {dayTransactions.map((transaction) => (
+                                        <button key={transaction.id} type="button" onClick={(event) => { event.stopPropagation(); onEditTransaction(transaction); }} className={`block w-full truncate border-l-2 px-1 text-left text-xs font-medium hover:underline ${transaction.type === "INCOME" ? "border-info text-info" : transaction.type === "EXPENSE" ? "border-danger text-danger" : "border-primary text-primary"}`} title={`${transaction.title} · ${formatCurrency(Math.abs(transaction.amount), currency)}`}>{transaction.title}</button>
                                     ))}
-                                    {entries.length > 2 ? <span className="text-xs text-helper">+{entries.length - 2}</span> : null}
-                                </div>
+                                    {entries.map((item) => (
+                                        <button key={item.id} type="button" onClick={(event) => { event.stopPropagation(); onEditRecurring(item); }} className={`block w-full truncate border-l-2 px-1 text-left text-xs font-medium hover:underline ${item.type === "INCOME" ? "border-info text-info" : "border-danger text-danger"}`}>{item.title}</button>
+                                    ))}
+                                </span>
                             </div>
                         );
                     })}

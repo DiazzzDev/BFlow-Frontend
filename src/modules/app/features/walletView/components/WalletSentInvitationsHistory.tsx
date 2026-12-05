@@ -138,6 +138,7 @@ export const WalletSentInvitationsHistory = ({
                                     {getSentInvitationStatusLabel(
                                         invitation.status,
                                         expired,
+                                        t,
                                     )}
                                 </span>
                             </div>

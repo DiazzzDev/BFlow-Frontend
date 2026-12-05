@@ -72,6 +72,12 @@ export const registerQuickTransaction = async (amount: number) => {
     });
 };
 
+export const registerQuickIncome = async (amount: number) => {
+    return await idempotentPost<number>(`${config.API_BASE_URL}/api/v1/incomes/quick`, { amount }, {
+        friendlyMessage: "Error al crear el ingreso",
+    });
+};
+
 export const RECEIPT_TERMINAL_STATUSES = [
     "EXTRACTED",
     "FAILED",

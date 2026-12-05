@@ -41,14 +41,14 @@ export const SearchInput = ({
     return (
         <div className="relative w-full min-w-0 max-w-140 flex-1">
             <Search
-                size={18}
-                className="absolute left-4 top-1/2 -translate-y-1/2"
+                size={16}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-helper"
             />
             <Input
                 id={id}
-                type="text"
+                type="search"
                 placeholder={placeholder}
-                className={`h-10 text-sm rounded-xl border-light-10 bg-surface [background-image:var(--surface-gradient)] w-full px-11 ${className || ""}`}
+                className={`h-10 w-full rounded-lg border-light-10 bg-surface pl-10 pr-3 text-sm shadow-none focus:bg-surface ${className || ""}`}
                 value={syncToParams ? paramValue : value}
                 onChange={handleChange}
                 {...props}

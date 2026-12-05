@@ -5,6 +5,7 @@
     /* --- MARCA --- */
     --color-primary: #f97316;
     --color-primary-dark: #ea580c;
+    --color-primary-foreground: #111317;
     --color-primary-75: #f97316bf;
     --color-primary-50: #f9731680;
     --color-primary-25: #f9731640;
@@ -25,7 +26,7 @@
     --color-light-10: #ffffff1a;
     --color-light-5: #ffffff0d;
 
-    --color-helper: #ffffff59;
+    --color-helper: #ffffff8c;
     --color-label: #ffffff8c;
     --color-placeholder: #ffffff66;
 
@@ -88,12 +89,13 @@
 
 [data-theme="light"] {
     /* --- MARCA --- */
-    --color-primary: #f97316;
-    --color-primary-dark: #ea580c;
-    --color-primary-75: #f97316bf;
-    --color-primary-50: #f9731680;
-    --color-primary-25: #f9731640;
-    --color-primary-15: #f9731626;
+    --color-primary: #c2410c;
+    --color-primary-dark: #9a3412;
+    --color-primary-foreground: #ffffff;
+    --color-primary-75: #c2410cbf;
+    --color-primary-50: #c2410c80;
+    --color-primary-25: #c2410c40;
+    --color-primary-15: #c2410c26;
 
     --color-secondary: #d9e3ec;
     --color-secondary-dark: #c7d2dd;
@@ -110,7 +112,7 @@
     --color-light-10: #1722351a;
     --color-light-5: #1722350d;
 
-    --color-helper: #64748b;
+    --color-helper: #475569;
     --color-label: #475569;
     --color-placeholder: #94a3b8;
 
@@ -128,7 +130,7 @@
     --color-surface-20: #f9fbfd33;
     --color-surface-10: #f9fbfd1a;
 
-    --color-item-nav: rgb(249 115 22 / 0.1);
+    --color-item-nav: rgb(194 65 12 / 0.1);
     --color-skeleton: #e8eef4;
     --color-progress-track: #dce5ed;
     --color-toggle-track: #d5e0e9;
@@ -144,6 +146,7 @@
 
     --color-primary: var(--color-primary);
     --color-primary-dark: var(--color-primary-dark);
+    --color-primary-foreground: var(--color-primary-foreground);
     --color-primary-75: var(--color-primary-75);
     --color-primary-50: var(--color-primary-50);
     --color-primary-25: var(--color-primary-25);

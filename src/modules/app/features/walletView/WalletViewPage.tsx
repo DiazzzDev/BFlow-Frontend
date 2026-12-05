@@ -38,11 +38,14 @@ export const WalletViewPage = () => {
     const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
     const [deleteTransaction, setDeleteTransaction] = useState<Transaction | null>(null);
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+    const [selectedCalendarDate, setSelectedCalendarDate] = useState("");
+    const [calendarSchedule, setCalendarSchedule] = useState(false);
     const [isInviteOpen, setIsInviteOpen] = useState(false);
     const [memberToRemove, setMemberToRemove] = useState<WalletMember | null>(null);
     const [isDeleteWalletOpen, setIsDeleteWalletOpen] = useState(false);
     const [editRecurring, setEditRecurring] = useState<Recurring | null>(null);
     const [deleteRecurring, setDeleteRecurring] = useState<Recurring | null>(null);
+    const [registerRecurring, setRegisterRecurring] = useState<Recurring | null>(null);
     const deleteRecurringMutation = useDeleteRecurring();
     const allowedTypes = getWalletAllowedTransactionTypes(view.memberCount);
 
@@ -95,6 +98,15 @@ export const WalletViewPage = () => {
                         recurring={view.recurring}
                         isLoading={view.isLoadingRecurring}
                         currency={view.wallet?.currency ?? "USD"}
+                        onSelectDate={(date, future) => {
+                            setSelectedCalendarDate(date);
+                            setCalendarSchedule(future);
+                            if (future) { setIsScheduleOpen(true); }
+                            else { setIsNewTransactionOpen(true); }
+                        }}
+                        onEditRecurring={setEditRecurring}
+                        walletId={id}
+                        onEditTransaction={setEditTransaction}
                     />
                 ) : (
                     <WalletTransactionsPanel
@@ -123,15 +135,31 @@ export const WalletViewPage = () => {
                     ...view.sidebar,
                     onEditRecurring: setEditRecurring,
                     onDeleteRecurring: setDeleteRecurring,
+                    onRegisterNow: setRegisterRecurring,
                 }}
             />
 
-            <NewTransactionModal isModalOpen={isNewTransactionOpen} setIsModalOpen={setIsNewTransactionOpen} walletId={id} initialType={view.transactionType} allowedTypes={allowedTypes} />
+            <NewTransactionModal isModalOpen={isNewTransactionOpen} setIsModalOpen={(open) => { setIsNewTransactionOpen(open); if (!open) { setSelectedCalendarDate(""); } }} walletId={id} initialType={view.transactionType} allowedTypes={allowedTypes} initialValues={selectedCalendarDate ? { date: selectedCalendarDate } : undefined} />
+
+            <NewTransactionModal
+                isModalOpen={Boolean(registerRecurring)}
+                setIsModalOpen={(open) => { if (!open) { setRegisterRecurring(null); } }}
+                walletId={id}
+                initialType={registerRecurring?.type}
+                allowedTypes={allowedTypes}
+                initialValues={registerRecurring ? {
+                    title: registerRecurring.title,
+                    description: registerRecurring.description ?? "",
+                    amount: String(Math.abs(registerRecurring.amount)),
+                    date: registerRecurring.nextExecutionDate,
+                    categoryId: registerRecurring.categoryId ?? "",
+                } : undefined}
+            />
 
             <NewTransactionModal isModalOpen={Boolean(editTransaction)} setIsModalOpen={(open) => { if (!open) { setEditTransaction(null); } }} mode="edit" transaction={editTransaction} />
 
             <DeleteTransactionModal transaction={deleteTransaction} onClose={() => setDeleteTransaction(null)} />
-            <ScheduleTransactionModal isModalOpen={isScheduleOpen} setIsModalOpen={setIsScheduleOpen} walletId={id} />
+            <ScheduleTransactionModal isModalOpen={isScheduleOpen} setIsModalOpen={(open) => { setIsScheduleOpen(open); if (!open) { setCalendarSchedule(false); setSelectedCalendarDate(""); } }} walletId={id} initialDate={calendarSchedule ? selectedCalendarDate : undefined} />
             <ScheduleTransactionModal isModalOpen={Boolean(editRecurring)} setIsModalOpen={(open) => { if (!open) {setEditRecurring(null);} }} walletId={id} recurring={editRecurring} />
             <InviteWalletMemberModal isOpen={isInviteOpen} walletId={id} walletName={view.wallet?.name} onClose={() => setIsInviteOpen(false)} />
             <RemoveWalletMemberModal isOpen={Boolean(memberToRemove)} walletId={id} member={memberToRemove} onClose={() => setMemberToRemove(null)} />
