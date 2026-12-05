@@ -25,8 +25,8 @@ import { SegmentedTabs } from "@/components/controls/SegmentedTabs";
 import { Button } from "@/components/controls/Button";
 import { CATEGORY_TYPE_VALUES } from "@/modules/app/interfaces/Category";
 import {
-    PERIODICITY_FORM_OPTIONS,
-    PERIODICITY_VALUES,
+    RECURRING_FREQUENCY_OPTIONS,
+    RECURRING_FREQUENCY_VALUES,
 } from "@/modules/app/interfaces/Periodicity";
 import { formatTodayDateInputValue } from "@/utils/formatters/formatDateInputValue";
 import { formatterDecimal } from "@/utils/formatters/formatterDecimal";
@@ -44,7 +44,7 @@ const createRecurringSchema = (t: TFunction) => z
             .min(1, t("validation.amountRequired"))
             .refine((value) => Number(value) > 0, t("validation.amountGreaterThanZero")),
         categoryId: z.string(),
-        frequency: z.enum(PERIODICITY_VALUES),
+        frequency: z.enum(RECURRING_FREQUENCY_VALUES),
         intervalValue: z
             .string()
             .min(1, t("validation.intervalRequired"))
@@ -83,9 +83,10 @@ interface RecurringFormProps {
     walletId: string;
     recurring?: Recurring | null;
     onSuccess?: () => void;
+    initialDate?: string;
 }
 
-export const RecurringForm = ({ walletId, recurring, onSuccess }: RecurringFormProps) => {
+export const RecurringForm = ({ walletId, recurring, onSuccess, initialDate }: RecurringFormProps) => {
     const { t } = useTranslation();
     const recurringSchema = createRecurringSchema(t);
     const [areAdvancedOptionsVisible, setAreAdvancedOptionsVisible] = useState(false);
@@ -121,7 +122,7 @@ export const RecurringForm = ({ walletId, recurring, onSuccess }: RecurringFormP
                   startDate: recurring.startDate,
                   endDate: recurring.endDate ?? "",
               }
-            : defaultFormValues,
+            : { ...defaultFormValues, ...(initialDate ? { startDate: initialDate, frequency: "ONCE" as const } : {}) },
     });
     const type = useWatch({ control, name: "type" });
     const frequency = useWatch({ control, name: "frequency" });
@@ -290,7 +291,7 @@ export const RecurringForm = ({ walletId, recurring, onSuccess }: RecurringFormP
                                 }
                                 onBlur={field.onBlur}
                             >
-                                {PERIODICITY_FORM_OPTIONS.map(
+                                {RECURRING_FREQUENCY_OPTIONS.map(
                                     ({ value, label }) => (
                                         <option key={value} value={value}>
                                             {label}
@@ -307,7 +308,7 @@ export const RecurringForm = ({ walletId, recurring, onSuccess }: RecurringFormP
                     )}
                 </div>
 
-                <div className="flex flex-1 flex-col gap-1">
+                {frequency !== "ONCE" ? <div className="flex flex-1 flex-col gap-1">
                     <Label htmlFor="recurringInterval">
                         {t("transactions.every")}
                     </Label>
@@ -342,7 +343,7 @@ export const RecurringForm = ({ walletId, recurring, onSuccess }: RecurringFormP
                         Se repetirá cada {intervalValue || "1"}{" "}
                         {RECURRING_INTERVAL_UNIT_LABELS[frequency]}
                     </span>
-                </div>
+                </div> : null}
             </div>
 
             <div className="border-t border-light-10 pt-4">

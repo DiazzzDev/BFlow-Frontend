@@ -84,3 +84,14 @@ export const getWalletTransactions = async (
         "Error al obtener las transacciones",
     );
 };
+
+export const getAllWalletTransactions = async (walletId: string) => {
+    const pageSize = 100;
+    const first = await getWalletTransactions(walletId, { page: 0, size: pageSize });
+    const transactions = [...first.data.content];
+    for (let page = 1; page < first.data.totalPages; page += 1) {
+        const response = await getWalletTransactions(walletId, { page, size: pageSize });
+        transactions.push(...response.data.content);
+    }
+    return transactions;
+};

@@ -20,6 +20,7 @@ interface TabFilterProps {
     /** @deprecated Use responsive="stretch" */
     fullWidthMobile?: boolean;
     layoutId?: string;
+    fullWidth?: boolean;
 }
 
 export const TabFilter = ({
@@ -30,6 +31,7 @@ export const TabFilter = ({
     responsive,
     fullWidthMobile = false,
     layoutId = "activeTabIndicator",
+    fullWidth = false,
 }: TabFilterProps) => {
     const { params, updateSearchParams } = useUpdateSearchParams();
 
@@ -57,11 +59,8 @@ export const TabFilter = ({
             <button
                 key={option.value}
                 type="button"
-                className={`relative z-10 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition-colors duration-300 sm:px-4 sm:text-sm ${mode === "stretch" ? "flex-1 sm:flex-none" : ""
-                    } ${isActive
-                        ? "text-dark"
-                        : "text-dark opacity-text-custom hover:opacity-100"
-                    }`}
+                className={`relative z-10 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium transition-colors duration-300 sm:px-4 sm:text-sm ${fullWidth ? "flex-1" : mode === "stretch" ? "flex-1 sm:flex-none" : ""
+                        } ${isActive ? "text-light" : "text-helper"}`}
                 onClick={() => handelSearch(option.value)}
             >
                 <span className="relative z-10">{option.label}</span>
@@ -92,7 +91,7 @@ export const TabFilter = ({
 
     return (
         <div
-            className={`bg-surface-hard relative flex items-center gap-1 rounded-full border border-light-25/50 p-0.5 ${mode === "stretch" ? "w-full sm:w-max" : "w-max"
+            className={`bg-surface-hard relative flex items-center gap-1 rounded-full border border-light-25/50 p-0.5 ${fullWidth ? "w-full" : mode === "stretch" ? "w-full sm:w-max" : "w-max"
                 }`}
         >
             {tabs}

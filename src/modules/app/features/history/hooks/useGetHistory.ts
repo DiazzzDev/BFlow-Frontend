@@ -8,6 +8,14 @@ import { useAuthStore } from "@/auth/authStore";
 interface UseGetHistoryParams {
     query?: string;
     type?: TransactionType | null;
+    dateFrom?: string | null;
+    dateTo?: string | null;
+    dateFromInstant?: string | null;
+    dateToExclusiveInstant?: string | null;
+    filterWalletId?: string | null;
+    categoryIds?: string[];
+    minimumAmount?: string | null;
+    maximumAmount?: string | null;
     page?: number;
     size?: number;
     preview?: boolean;
@@ -16,6 +24,14 @@ interface UseGetHistoryParams {
 export const useGetHistory = ({
     query = "",
     type = null,
+    dateFrom = null,
+    dateTo = null,
+    dateFromInstant = null,
+    dateToExclusiveInstant = null,
+    filterWalletId = null,
+    categoryIds = [],
+    minimumAmount = null,
+    maximumAmount = null,
     page = 0,
     size = 20,
     preview = false,
@@ -23,11 +39,21 @@ export const useGetHistory = ({
     const user = useAuthStore((state) => state.user);
 
     return useQuery({
-        queryKey: preview ? ["history", "preview"] : ["history", query, type, page, size],
+        queryKey: preview
+            ? ["history", "preview"]
+            : ["history", query, type, dateFrom, dateTo, dateFromInstant, dateToExclusiveInstant, filterWalletId, categoryIds, minimumAmount, maximumAmount, page, size],
         queryFn: () =>
             getHistory({
                 query,
                 type,
+                dateFrom,
+                dateTo,
+                dateFromInstant,
+                dateToExclusiveInstant,
+                filterWalletId,
+                categoryIds,
+                minimumAmount,
+                maximumAmount,
                 page,
                 size: preview ? 8 : size,
             }),

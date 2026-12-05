@@ -6,7 +6,6 @@ import {
 } from "../utils/constants";
 import { getDashboardGreetingKey, getFirstName } from "../utils/greeting";
 
-import { useGetAverages } from "./useGetAverages";
 import { useGetBalance } from "./useGetBalance";
 import { useGetBudgetsHealth } from "./useGetBudgetsHealth";
 import { useGetRecentActivity } from "./useGetRecentActivity";
@@ -23,8 +22,6 @@ export const useDashboardPage = () => {
 
     // Dashboard data fetches
     const { isLoading: isLoadingBalance, data: balanceData } = useGetBalance();
-    const { isLoading: isLoadingAverages, data: averagesData } =
-        useGetAverages();
     const { isLoading: isLoadingBudgets, data: budgetsData } =
         useGetBudgetsHealth();
     const [searchParams] = useSearchParams();
@@ -44,7 +41,6 @@ export const useDashboardPage = () => {
 
     // Derived card props
     const balance = balanceData?.data;
-    const averages = averagesData?.data;
     const budgets = budgetsData?.data ?? [];
     const activities = activityData?.data ?? [];
 
@@ -52,13 +48,13 @@ export const useDashboardPage = () => {
         firstName,
         greetingKey,
         currency: DASHBOARD_DEFAULT_CURRENCY,
-        isLoadingBalance: isLoadingBalance || isLoadingAverages,
+        isLoadingBalance,
         isLoadingBudgets,
         isLoadingActivity,
         balanceTotal: balance?.total ?? 0,
         percentageChangeLastMonth: balance?.percentageChangeLastMonth ?? 0,
-        averageIncome: averages?.averageIncome ?? 0,
-        averageExpenses: averages?.averageExpenses ?? 0,
+        monthIncome: balance?.monthIncome ?? 0,
+        monthExpenses: balance?.monthExpenses ?? 0,
         budgets,
         activities,
         activityType,

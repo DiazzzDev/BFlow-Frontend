@@ -12,7 +12,9 @@ interface SettingsAccountSectionProps {
     isLoggingOut: boolean;
     onEditProfile: () => void;
     onChangePassword: () => void;
+    onSetPassword: () => void;
     canChangePassword: boolean;
+    isFederatedUser: boolean;
     onEnableMfa: () => void;
     onLogout: () => void;
     onDeleteAccount: () => void;
@@ -22,7 +24,9 @@ export const SettingsAccountSection = ({
     isLoggingOut,
     onEditProfile,
     onChangePassword,
+    onSetPassword,
     canChangePassword,
+    isFederatedUser,
     onEnableMfa,
     onLogout,
     onDeleteAccount,
@@ -91,17 +95,23 @@ export const SettingsAccountSection = ({
                         {canChangePassword ? <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h3 className="text-sm font-semibold text-light">
-                                    {t("settings.account.passwordTitle")}
+                                    {isFederatedUser
+                                        ? t("settings.account.setPasswordTitle")
+                                        : t("settings.account.passwordTitle")}
                                 </h3>
                                 <p className="mt-1 text-sm text-helper">
-                                    {t("settings.account.passwordDescription")}
+                                    {isFederatedUser
+                                        ? t("settings.account.setPasswordDescription")
+                                        : t("settings.account.passwordDescription")}
                                 </p>
                             </div>
                             <Button
                                 type="button"
                                 variant="outline"
-                                text={t("settings.account.changePassword")}
-                                onClick={onChangePassword}
+                                text={isFederatedUser
+                                    ? t("settings.account.setPassword")
+                                    : t("settings.account.changePassword")}
+                                onClick={isFederatedUser ? onSetPassword : onChangePassword}
                                 className="w-full sm:w-auto"
                             />
                         </div> : null}

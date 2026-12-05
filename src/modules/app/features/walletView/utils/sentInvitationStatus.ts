@@ -1,22 +1,15 @@
 import type { WalletSentInvitation } from "../../wallets/interfaces/WalletSentInvitation";
+import type { TFunction } from "i18next";
 
 export const getSentInvitationStatusLabel = (
     status: WalletSentInvitation["status"],
     expired: boolean,
+    t: TFunction,
 ) => {
     if (expired && status === "PENDING") {
-        return "Expirada";
+        return t("wallets.invitationStatus.EXPIRED");
     }
-    if (status === "PENDING") {
-        return "Pendiente";
-    }
-    if (status === "ACCEPTED") {
-        return "Aceptada";
-    }
-    if (status === "DECLINED") {
-        return "Rechazada";
-    }
-    return status;
+    return t("wallets.invitationStatus." + status, { defaultValue: status });
 };
 
 export const getSentInvitationStatusDotClass = (
@@ -32,7 +25,7 @@ export const getSentInvitationStatusDotClass = (
     if (status === "ACCEPTED") {
         return "bg-success";
     }
-    if (status === "DECLINED") {
+    if (status === "REJECTED") {
         return "bg-danger";
     }
     return "bg-helper";
@@ -51,7 +44,7 @@ export const getSentInvitationStatusBadgeClass = (
     if (status === "ACCEPTED") {
         return "border-success-50 bg-success-sweet text-success";
     }
-    if (status === "DECLINED") {
+    if (status === "REJECTED") {
         return "border-danger-50/50 bg-danger-sweet text-danger";
     }
     return "border-light-10 text-helper";

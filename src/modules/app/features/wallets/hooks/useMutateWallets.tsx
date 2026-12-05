@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { deleteWallet, patchWallet, postWallet } from "../wallets.service";
+import { deleteWallet, patchWallet, postWallet, setDefaultWallet, setWalletOpeningBalance } from "../wallets.service";
 
 import type { CreateWalletData, UpdateWalletData } from "@/modules/app/interfaces/Wallet";
+import { resolveSession } from "@/auth/services/session.service";
+import { useAuthStore } from "@/auth/authStore";
 
 const invalidateWalletQueries = (
     queryClient: ReturnType<typeof useQueryClient>,
@@ -41,6 +43,15 @@ export const useMutateWallets = () => {
         },
     });
 
+    const updateOpeningBalance = useMutation({
+        mutationFn: ({ id, amount }: { id: string; amount: number }) =>
+            setWalletOpeningBalance(id, amount),
+        onSuccess: (_data, variables) => {
+            invalidateWalletQueries(queryClient, variables.id);
+            void queryClient.invalidateQueries({ queryKey: ["wallet"] });
+        },
+    });
+
     const removeWallet = useMutation({
         mutationFn: (id: string) => deleteWallet(id),
         onSuccess: (_data, id) => {
@@ -48,9 +59,25 @@ export const useMutateWallets = () => {
         },
     });
 
+    const makeDefaultWallet = useMutation({
+        mutationFn: (id: string) => setDefaultWallet(id),
+        onSuccess: async () => {
+            try {
+                const user = await resolveSession();
+                if (user) { useAuthStore.getState().setSession(user); }
+            } catch {
+                // The default was saved by the backend; query invalidation still refreshes the dashboard cards.
+            }
+            await queryClient.invalidateQueries({ queryKey: ["wallets"] });
+            await queryClient.invalidateQueries({ queryKey: ["wallet"] });
+        },
+    });
+
     return {
         createWallet,
         updateWallet,
+        updateOpeningBalance,
         removeWallet,
+        makeDefaultWallet,
     };
 };

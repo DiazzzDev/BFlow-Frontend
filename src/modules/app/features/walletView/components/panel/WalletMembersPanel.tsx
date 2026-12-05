@@ -40,7 +40,7 @@ export const WalletMembersPanel = ({
 
     if (isLoading || !wallet) {
         return (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden @2xl:flex-row">
+            <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row @2xl:overflow-hidden">
                 <div className="flex min-h-0 flex-1 flex-col border-b border-light-10 px-4 py-5 sm:px-7 @2xl:border-b-0 @2xl:border-r">
                     <SkeletonText className="mb-2 h-5 w-36" />
                     <SkeletonText className="mb-6 h-4 w-48" />
@@ -57,7 +57,7 @@ export const WalletMembersPanel = ({
     }
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden @2xl:flex-row">
+        <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row @2xl:overflow-hidden">
             <section
                 className={`flex min-h-0 min-w-0 flex-1 flex-col ${isOwner
                         ? "border-b border-light-10 @2xl:border-b-0 @2xl:border-r"
@@ -85,7 +85,7 @@ export const WalletMembersPanel = ({
                     ) : null}
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7">
+                <div className="px-4 py-4 sm:px-7 @2xl:min-h-0 @2xl:flex-1 @2xl:overflow-y-auto">
                     <WalletMembersList
                         members={members}
                         isLoading={isMembersLoading}
@@ -110,7 +110,7 @@ export const WalletMembersPanel = ({
                         </p>
                     </div>
 
-                    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7">
+                    <div className="px-4 py-4 sm:px-7 @2xl:min-h-0 @2xl:flex-1 @2xl:overflow-y-auto">
                         <WalletSentInvitationsHistory
                             invitations={sentInvitations}
                             isLoading={isSentInvitationsLoading}
