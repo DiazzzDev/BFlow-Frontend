@@ -6,7 +6,6 @@ import type { TFunction } from "i18next";
 import { z } from "zod";
 
 import { useChangePassword } from "../hooks/useChangePassword";
-import { authService } from "@/auth/services/authService";
 
 import { Button } from "@/components/controls/Button";
 import { Label } from "@/components/controls/Label";
@@ -14,11 +13,9 @@ import { PasswordInput } from "@/components/controls/PasswordInput";
 import { CustomModal } from "@/components/custom/CustomModal";
 import { ModalActionFooter } from "@/components/custom/ModalActionFooter";
 
-const createChangePasswordSchema = (t: TFunction, isFederatedUser: boolean) => z
+const createChangePasswordSchema = (t: TFunction) => z
     .object({
-        currentPassword: isFederatedUser
-            ? z.string()
-            : z.string().min(1, t("validation.passwordRequired")),
+        currentPassword: z.string().min(1, t("validation.passwordRequired")),
         newPassword: z
             .string()
             .min(1, t("validation.passwordRequired"))
@@ -34,7 +31,7 @@ const createChangePasswordSchema = (t: TFunction, isFederatedUser: boolean) => z
             }),
         confirmPassword: z.string().min(1, t("validation.passwordRequired")),
     })
-    .refine((data) => isFederatedUser || data.currentPassword !== data.newPassword, {
+    .refine((data) => data.currentPassword !== data.newPassword, {
         message: t("validation.passwordMustDiffer"),
         path: ["newPassword"],
     })
@@ -48,7 +45,6 @@ type ChangePasswordFormValues = z.infer<ReturnType<typeof createChangePasswordSc
 interface ChangePasswordModalProps {
     isOpen: boolean;
     onClose: () => void;
-    isFederatedUser: boolean;
 }
 
 const getChangePasswordErrorMessage = (error: unknown, t: TFunction): string => {
@@ -81,7 +77,6 @@ const getChangePasswordErrorMessage = (error: unknown, t: TFunction): string => 
 export const ChangePasswordModal = ({
     isOpen,
     onClose,
-    isFederatedUser,
 }: ChangePasswordModalProps) => {
     const { t } = useTranslation();
 
@@ -99,7 +94,6 @@ export const ChangePasswordModal = ({
             <ChangePasswordForm
                 key={isOpen ? "open" : "closed"}
                 onClose={onClose}
-                isFederatedUser={isFederatedUser}
             />
         </CustomModal>
     );
@@ -107,12 +101,11 @@ export const ChangePasswordModal = ({
 
 interface ChangePasswordFormProps {
     onClose: () => void;
-    isFederatedUser: boolean;
 }
 
-const ChangePasswordForm = ({ onClose, isFederatedUser }: ChangePasswordFormProps) => {
+const ChangePasswordForm = ({ onClose }: ChangePasswordFormProps) => {
     const { t } = useTranslation();
-    const changePasswordSchema = createChangePasswordSchema(t, isFederatedUser);
+    const changePasswordSchema = createChangePasswordSchema(t);
     const { mutateAsync: changePassword, isPending } = useChangePassword();
     const {
         control,
@@ -128,12 +121,10 @@ const ChangePasswordForm = ({ onClose, isFederatedUser }: ChangePasswordFormProp
     });
 
     const onSubmit = (data: ChangePasswordFormValues) => {
-        const promise = isFederatedUser
-            ? authService.setFederatedPassword(data.newPassword)
-            : changePassword({
-                currentPassword: data.currentPassword,
-                newPassword: data.newPassword,
-            });
+        const promise = changePassword({
+            currentPassword: data.currentPassword,
+            newPassword: data.newPassword,
+        });
 
         toast.promise(promise, {
             loading: t("settings.account.passwordChangeLoading"),
@@ -156,7 +147,7 @@ const ChangePasswordForm = ({ onClose, isFederatedUser }: ChangePasswordFormProp
                 {t("settings.account.changePasswordHint")}
             </p>
 
-            {!isFederatedUser ? <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
                 <Label htmlFor="currentPassword">
                     {t("settings.account.currentPassword")}
                 </Label>
@@ -178,7 +169,7 @@ const ChangePasswordForm = ({ onClose, isFederatedUser }: ChangePasswordFormProp
                         {errors.currentPassword.message}
                     </span>
                 ) : null}
-            </div> : null}
+            </div>
 
             <div className="flex flex-col gap-1.5">
                 <Label htmlFor="newPassword">

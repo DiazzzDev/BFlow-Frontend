@@ -127,7 +127,7 @@ export const useWalletViewPage = (walletId: string) => {
         isLoadingRecurring: recurringQuery.isLoading,
         sidebar: {
             walletId,
-            isOwner: wallet?.role?.toUpperCase() === "OWNER",
+            isOwner: wallet?.role.toUpperCase() === "OWNER",
             lastActivity: walletDetails?.lastActivity ?? "—",
             highestExpense: walletDetails?.highestExpense ?? "—",
             transactionsCount: walletDetails?.transactions ?? 0,

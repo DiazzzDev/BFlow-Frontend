@@ -49,7 +49,7 @@ export const Navbar = ({ isOpen, onClose }: NavbarProps) => {
                 const focusable = sidebarRef.current?.querySelectorAll<HTMLElement>(
                     'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
                 );
-                if (!focusable?.length) return;
+                if (!focusable?.length) {return;}
                 const first = focusable[0];
                 const last = focusable[focusable.length - 1];
                 if (event.shiftKey && document.activeElement === first) {
