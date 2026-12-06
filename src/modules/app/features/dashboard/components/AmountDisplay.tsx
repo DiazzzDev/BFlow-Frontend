@@ -21,7 +21,7 @@ export const AmountDisplay = ({
 }: AmountDisplayProps) => {
     const formatted = formatCurrency(amount, currency);
     const decimalIndex = formatted.lastIndexOf(".");
-    const amountClassName = `mt-1.5 text-3xl font-semibold tracking-tight ${className}`;
+    const amountClassName = `mt-1.5 whitespace-nowrap text-3xl font-semibold tracking-tight ${className}`;
     const formatWhole = (value: number) => {
         const formattedValue = formatCurrency(value, currency);
         const valueDecimalIndex = formattedValue.lastIndexOf(".");

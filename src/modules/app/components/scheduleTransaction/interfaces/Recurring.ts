@@ -1,5 +1,5 @@
 import type { CategoryType } from "@/modules/app/interfaces/Category";
-import type { Periodicity } from "@/modules/app/interfaces/Periodicity";
+import type { RecurringFrequency } from "@/modules/app/interfaces/Periodicity";
 
 export interface CreateRecurringData {
     title: string;
@@ -8,7 +8,7 @@ export interface CreateRecurringData {
     walletId: string;
     categoryId?: string;
     type: CategoryType;
-    frequency: Periodicity;
+    frequency: RecurringFrequency;
     intervalValue: number;
     startDate?: string;
     endDate?: string;

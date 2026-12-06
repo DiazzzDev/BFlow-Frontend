@@ -1,4 +1,5 @@
 import { useLocation, Link } from "react-router";
+import type { RefObject } from "react";
 import { Menu } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -12,9 +13,10 @@ import { BflowLogo } from "@/components/brand/BflowLogo";
 
 interface HeaderProps {
     onOpenNav: () => void;
+    menuButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
-export const Header = ({ onOpenNav }: HeaderProps) => {
+export const Header = ({ onOpenNav, menuButtonRef }: HeaderProps) => {
     const { t } = useTranslation();
     const { pathname } = useLocation();
     const crumbs = getBreadcrumbs(pathname);
@@ -24,6 +26,7 @@ export const Header = ({ onOpenNav }: HeaderProps) => {
             <div className="flex min-w-0 items-center gap-3 sm:gap-4 lg:gap-8">
                 <button
                     type="button"
+                    ref={menuButtonRef}
                     onClick={onOpenNav}
                     aria-label={t("a11y.openMenu")}
                     className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-light-25 bg-surface text-light transition-colors hover:border-light-50 lg:hidden"

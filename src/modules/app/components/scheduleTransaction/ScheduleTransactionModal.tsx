@@ -21,6 +21,7 @@ interface ScheduleTransactionModalProps {
     /** When true (or when no walletId), show a wallet picker. */
     requireWalletSelect?: boolean;
     recurring?: Recurring | null;
+    initialDate?: string;
 }
 
 // Shell: optional wallet picker + remount form when the modal opens
@@ -30,6 +31,7 @@ export const ScheduleTransactionModal = ({
     walletId = "",
     requireWalletSelect,
     recurring,
+    initialDate,
 }: ScheduleTransactionModalProps) => {
     const { t } = useTranslation();
 
@@ -45,6 +47,7 @@ export const ScheduleTransactionModal = ({
                 walletId={walletId}
                 requireWalletSelect={requireWalletSelect}
                 recurring={recurring}
+                initialDate={initialDate}
                 onClose={() => setIsModalOpen(false)}
             />
         </CustomModal>
@@ -55,6 +58,7 @@ interface ScheduleTransactionModalContentProps {
     walletId: string;
     requireWalletSelect?: boolean;
     recurring?: Recurring | null;
+    initialDate?: string;
     onClose: () => void;
 }
 
@@ -62,6 +66,7 @@ const ScheduleTransactionModalContent = ({
     walletId,
     requireWalletSelect,
     recurring,
+    initialDate,
     onClose,
 }: ScheduleTransactionModalContentProps) => {
     const { t } = useTranslation();
@@ -116,6 +121,7 @@ const ScheduleTransactionModalContent = ({
                     key={resolvedWalletId}
                     walletId={resolvedWalletId}
                     recurring={recurring}
+                    initialDate={initialDate}
                     onSuccess={onClose}
                 />
             ) : null}

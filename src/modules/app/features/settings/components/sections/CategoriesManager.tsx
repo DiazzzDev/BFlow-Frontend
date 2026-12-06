@@ -10,10 +10,6 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useGetCategories } from "../../hooks/useGetCategories";
 import { useMutateCategories } from "../../hooks/useMutateCategories";
 import {
-    CATEGORY_TYPE_TABS,
-    type CategoryTypeFilter,
-} from "../../utils/filters";
-import {
     CATEGORY_TYPE_FORM_OPTIONS,
     CATEGORY_TYPE_LABELS,
 } from "../../utils/categoryType";
@@ -59,8 +55,7 @@ export const CategoriesManager = () => {
     const createCategory = useMutateCategories();
     const categories = data?.data ?? [];
 
-    // List filter + which category is being edited (null = create mode)
-    const [typeFilter, setTypeFilter] = useState<CategoryTypeFilter>("EXPENSE");
+    // Which category is being edited (null = create mode)
     const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const formRef = useRef<HTMLFormElement>(null);
 
@@ -77,13 +72,9 @@ export const CategoriesManager = () => {
     });
     const selectedColor = useWatch({ control, name: "color" });
 
-    // Filtered list for the right-hand panel
-    const filteredCategories = categories.filter((category) => category.type === typeFilter);
-
     // Load a category into the form for edit mode
     const startEdit = (category: Category) => {
         setEditingCategory(category);
-        setTypeFilter(category.type);
         reset({
             name: category.name,
             type: category.type,
@@ -242,7 +233,7 @@ export const CategoriesManager = () => {
                             <button
                                 type="button"
                                 onClick={clearForm}
-                                className="cursor-pointer rounded-lg border border-light-10 px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5"
+                                className="w-32 cursor-pointer justify-center rounded-lg border border-light-10 px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5"
                             >
                                 {t("settings.cancelEdit")}
                             </button>
@@ -258,102 +249,88 @@ export const CategoriesManager = () => {
                                     <Plus className="h-4 w-4" />
                                 )
                             }
-                            className="w-fit"
+                            className="w-32 justify-center"
                         />
                     </div>
                 </div>
             </form>
 
-            <section className="flex flex-col gap-3 rounded-xl border border-light-10 bg-surface-hard/40 p-4">
-                <div className="flex items-center gap-1 border-b border-light-10">
-                    {CATEGORY_TYPE_TABS.map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setTypeFilter(tab.id)}
-                            className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors ${typeFilter === tab.id
-                                ? "border-primary font-medium text-light"
-                                : "border-transparent text-helper hover:text-light"
-                                }`}
-                        >
-                            {t(`settings.categoryType.${tab.id}`, { defaultValue: tab.label })}
-                        </button>
-                    ))}
-                </div>
+            <section className="grid min-w-0 grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10">
+                {isError ? (
+                    <CustomEmptyState
+                        title={t("settings.categoriesLoadError")}
+                        description={t("settings.connectionHint")}
+                        className="m-0 sm:col-span-2"
+                    />
+                ) : (["EXPENSE", "INCOME"] as const).map((categoryType) => {
+                    const columnCategories = categories.filter((category) => category.type === categoryType);
+                    return (
+                        <div key={categoryType} className="min-w-0">
+                            <div className="mb-2 flex items-center justify-between border-b border-light-10 pb-2">
+                                <h3 className="text-base font-semibold text-light">
+                                    {t(`settings.categoryType.${categoryType}`, { defaultValue: CATEGORY_TYPE_LABELS[categoryType] })}
+                                </h3>
+                                <span className="text-xs text-helper">{columnCategories.length}</span>
+                            </div>
 
-                <div className="max-h-110 overflow-y-auto">
-                    {isLoading ? (
-                        <div className="flex flex-col gap-2">
-                            {Array.from({ length: 4 }).map((_, index) => (
-                                <SkeletonText
-                                    key={index}
-                                    className="h-14 w-full rounded-xl"
-                                />
-                            ))}
+                            {isLoading ? (
+                                <div className="flex flex-col">
+                                    {Array.from({ length: 4 }).map((_, index) => (
+                                        <div key={index} className="flex h-14 items-center border-b border-light-10">
+                                            <SkeletonText className="h-3.5 w-32" />
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : columnCategories.length === 0 ? (
+                                <p className="py-4 text-sm text-helper">{t("settings.noCategories")}</p>
+                            ) : (
+                                <ul className="flex flex-col">
+                                    {columnCategories.map((category) => (
+                                        <li key={category.id} className="flex min-w-0 items-center gap-2 border-b border-light-10 py-2 last:border-b-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => startEdit(category)}
+                                                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-light-5"
+                                                aria-label={`${t("settings.edit")} ${category.name}`}
+                                            >
+                                                <span
+                                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                                                    style={{
+                                                        backgroundColor: `${category.color || "#64748B"}22`,
+                                                        color: category.color || "#64748B",
+                                                    }}
+                                                >
+                                                    <CategoryIcon icon={category.icon} className="h-4 w-4" />
+                                                </span>
+                                                <span className="block min-w-0 flex-1 truncate text-sm font-medium text-light">
+                                                    {category.name}
+                                                </span>
+                                            </button>
+                                            <div className="flex shrink-0 items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => startEdit(category)}
+                                                    className="cursor-pointer rounded-lg p-2 text-helper transition-colors hover:bg-light-5 hover:text-light"
+                                                    aria-label={`${t("settings.edit")} ${category.name}`}
+                                                >
+                                                    <Pencil className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(category)}
+                                                    className="cursor-pointer rounded-lg p-2 text-helper transition-colors hover:bg-danger-sweet hover:text-danger"
+                                                    aria-label={`${t("settings.delete")} ${category.name}`}
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                         </div>
-                    ) : isError ? (
-                        <CustomEmptyState
-                            title={t("settings.categoriesLoadError")}
-                            description={t("settings.connectionHint")}
-                            className="m-0!"
-                        />
-                    ) : filteredCategories.length === 0 ? (
-                        <CustomEmptyState
-                            title={t("settings.noCategories")}
-                            description={t("settings.categoryHint")}
-                            className="m-0!"
-                        />
-                    ) : (
-                        <ul className="flex flex-col">
-                            {filteredCategories.map((category) => (
-                                <li key={category.id} className="flex items-center gap-2 border-b border-light-10 py-2 last:border-b-0">
-                                    <button
-                                        type="button"
-                                        onClick={() => startEdit(category)}
-                                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-1 text-left transition-colors hover:bg-light-5"
-                                        aria-label={`${t("settings.edit")} ${category.name}`}
-                                    >
-                                        <span
-                                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-light-10"
-                                            style={{
-                                                backgroundColor: `${category.color || "#64748B"}22`,
-                                                color: category.color || "#64748B",
-                                            }}
-                                        >
-                                            <CategoryIcon icon={category.icon} className="h-4 w-4" />
-                                        </span>
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium text-light">
-                                                {category.name}
-                                            </span>
-                                            <span className="mt-0.5 block text-xs text-helper">
-                                                {CATEGORY_TYPE_LABELS[category.type]}
-                                            </span>
-                                        </span>
-                                    </button>
-                                    <div className="flex shrink-0 items-center gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => startEdit(category)}
-                                            className="cursor-pointer rounded-lg p-2 text-helper transition-colors hover:bg-light-5 hover:text-light"
-                                            aria-label={`${t("settings.edit")} ${category.name}`}
-                                        >
-                                            <Pencil className="h-4 w-4" />
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleDelete(category)}
-                                            className="cursor-pointer rounded-lg p-2 text-helper transition-colors hover:bg-danger-sweet hover:text-danger"
-                                            aria-label={`${t("settings.delete")} ${category.name}`}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
+                    );
+                })}
             </section>
         </div>
     );

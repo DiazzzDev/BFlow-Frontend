@@ -72,6 +72,20 @@ export const patchWallet = async (id: string, walletData: UpdateWalletData) => {
     );
 };
 
+export const setWalletOpeningBalance = async (id: string, amount: number) =>
+    await apiRequest<ApiResponse<Wallet>>(
+        `${walletsUrl}/${id}/opening-balance`,
+        {
+            ...defaultApiOptions,
+            method: "PUT",
+            body: JSON.stringify({ amount }),
+        },
+        "Error al actualizar el valor inicial",
+    );
+
+export const setDefaultWallet = async (id: string) =>
+    await apiRequest<void>(`${walletsUrl}/${id}/default`, { method: "PUT" }, "No se pudo cambiar la wallet predeterminada");
+
 export const deleteWallet = async (id: string) => {
     return await apiRequest<unknown>(
         `${walletsUrl}/${id}`,

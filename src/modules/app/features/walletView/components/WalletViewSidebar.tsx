@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, Check, MoreVertical, Pencil, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import type { UpcomingTransaction } from "../interfaces/WalletDetails";
 import type { Recurring } from "@/modules/app/components/scheduleTransaction/interfaces/Recurring";
@@ -10,18 +12,23 @@ import { SkeletonText } from "@/components/loaders/SkeletonText";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
 import { formatterDynamicDate } from "@/utils/formatters/formatDynamicDate";
 import { getTransactionAmountClassName } from "@/utils/getTransactionAmountClassName";
+import { useMutateWallets } from "../../wallets/hooks/useMutateWallets";
+import { Input } from "@/components/controls/Input";
 
 export interface WalletViewSidebarProps {
     lastActivity: string;
     highestExpense: string;
     transactionsCount: number;
     initialValue: number;
+    walletId: string;
+    isOwner: boolean;
     currency: string;
     upcoming: UpcomingTransaction[];
     onSchedule?: () => void;
     recurring?: Recurring[];
     onEditRecurring?: (recurring: Recurring) => void;
     onDeleteRecurring?: (recurring: Recurring) => void;
+    onRegisterNow?: (recurring: Recurring) => void;
     isLoading?: boolean;
     className?: string;
 }
@@ -44,16 +51,38 @@ export const WalletViewSidebar = ({
     highestExpense,
     transactionsCount,
     initialValue,
+    walletId,
+    isOwner,
     currency,
     upcoming,
     onSchedule,
     recurring = [],
     onEditRecurring,
     onDeleteRecurring,
+    onRegisterNow,
     isLoading = false,
     className = "",
 }: WalletViewSidebarProps) => {
     const { t } = useTranslation();
+    const [editingInitialValue, setEditingInitialValue] = useState(false);
+    const [initialValueInput, setInitialValueInput] = useState("");
+    const { updateOpeningBalance } = useMutateWallets();
+    const canSetInitialValue = isOwner && transactionsCount === 0 && initialValue === 0;
+    const saveInitialValue = async () => {
+        const value = initialValueInput.trim();
+        const amount = Number(value.replace(",", "."));
+        if (!Number.isFinite(amount) || amount < 0 || !/^\d{1,12}(?:[.,]\d{0,2})?$/.test(value)) {
+            toast.error(t("walletView.initialValueInvalid"));
+            return;
+        }
+        try {
+            await updateOpeningBalance.mutateAsync({ id: walletId, amount });
+            toast.success(t("walletView.initialValueUpdated"));
+            setEditingInitialValue(false);
+        } catch {
+            toast.error(t("walletView.initialValueUpdateError"));
+        }
+    };
     return (
         <aside
             className={`flex flex-col gap-8 px-6 py-5 ${className}`}
@@ -77,10 +106,21 @@ export const WalletViewSidebar = ({
                         <InfoRow label={t("walletView.lastActivity")} value={formatterDynamicDate(lastActivity) || "—"} />
                         <InfoRow label={t("walletView.highestExpense")} value={highestExpense} />
                         <InfoRow label={t("walletView.transactions")} value={String(transactionsCount)} />
-                        <InfoRow
-                            label={t("walletView.initialValue")}
-                            value={formatCurrency(initialValue, currency)}
-                        />
+                        <div className="flex items-center justify-between gap-3 text-sm">
+                            <dt className="text-helper">{t("walletView.initialValue")}</dt>
+                            {editingInitialValue ? (
+                                <dd className="flex min-w-0 items-center gap-1.5">
+                                    <Input id="wallet-initial-value" placeholder="0.00" autoFocus aria-label={t("walletView.initialValue")} inputMode="decimal" value={initialValueInput} onChange={(event) => setInitialValueInput(event.target.value)} className="h-9 w-28 text-right" />
+                                    <button type="button" aria-label={t("common.save")} disabled={updateOpeningBalance.isPending} onClick={() => void saveInitialValue()} className="rounded-md p-2 text-info hover:bg-info/10 disabled:opacity-50"><Check className="h-4 w-4" /></button>
+                                    <button type="button" aria-label={t("common.cancel")} onClick={() => setEditingInitialValue(false)} className="rounded-md p-2 text-helper hover:bg-light-5"><X className="h-4 w-4" /></button>
+                                </dd>
+                            ) : (
+                                <dd className="flex items-center gap-2 text-right font-medium text-light">
+                                    {formatCurrency(initialValue, currency)}
+                                    {canSetInitialValue ? <button type="button" onClick={() => { setInitialValueInput(""); setEditingInitialValue(true); }} className="cursor-pointer text-xs font-medium text-primary hover:text-primary-light">{t("walletView.setInitialValue")}</button> : null}
+                                </dd>
+                            )}
+                        </div>
                     </dl>
                 )}
             </section>
@@ -124,6 +164,7 @@ export const WalletViewSidebar = ({
                                 )}
                                 onEdit={onEditRecurring}
                                 onDelete={onDeleteRecurring}
+                                onRegisterNow={onRegisterNow}
                             />
                         ))}
                     </ul>
@@ -151,12 +192,14 @@ const UpcomingRow = ({
     recurring,
     onEdit,
     onDelete,
+    onRegisterNow,
 }: {
     item: UpcomingTransaction;
     currency: string;
     recurring?: Recurring;
     onEdit?: (recurring: Recurring) => void;
     onDelete?: (recurring: Recurring) => void;
+    onRegisterNow?: (recurring: Recurring) => void;
 }) => {
     const isIncome = item.type === "INCOME";
     const { t } = useTranslation();
@@ -177,9 +220,11 @@ const UpcomingRow = ({
 
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-light">{item.title}</p>
-                <p className="mt-0.5 truncate text-xs text-helper">
-                    {formatterDynamicDate(item.nextExecutionDate) || "—"}
-                </p>
+                {item.active !== false && isOverdue(item.nextExecutionDate) ? (
+                    <p className="mt-0.5 truncate text-xs font-medium text-amber-400">{t("walletView.overdueDays", { count: overdueDays(item.nextExecutionDate) })}</p>
+                ) : (
+                    <p className="mt-0.5 truncate text-xs text-helper">{formatterDynamicDate(item.nextExecutionDate) || "—"}</p>
+                )}
             </div>
 
             <p
@@ -191,6 +236,9 @@ const UpcomingRow = ({
                 {isIncome ? "+" : "-"}
                 {formatCurrency(Math.abs(item.amount), currency)}
             </p>
+            {recurring?.active && isOverdue(item.nextExecutionDate) ? (
+                <button type="button" onClick={() => onRegisterNow?.(recurring)} className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-400/10">{t("walletView.registerNow")}</button>
+            ) : null}
             {recurring ? (
                 <Menu as="div" className="relative">
                     <MenuButton
@@ -245,3 +293,7 @@ const InfoRow = ({ label, value }: { label: string; value: string }) => (
         <dd className="text-right font-medium text-light">{value}</dd>
     </div>
 );
+
+const getLocalDate = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`);
+const overdueDays = (value: string) => Math.max(1, Math.floor((new Date(new Date().setHours(0, 0, 0, 0)).getTime() - getLocalDate(value).getTime()) / 86_400_000));
+const isOverdue = (value: string) => getLocalDate(value).getTime() < new Date(new Date().setHours(0, 0, 0, 0)).getTime();

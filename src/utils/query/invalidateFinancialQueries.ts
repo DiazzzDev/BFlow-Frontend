@@ -11,10 +11,11 @@ export const invalidateFinancialQueries = async (
         ? ids.flatMap((walletId) => [
             ["wallet-overview", walletId],
             ["wallet-transactions", walletId],
+            ["wallet-calendar-transactions", walletId],
             ["wallet", walletId],
             ["walletDetails", walletId],
         ])
-        : [["wallet-overview"], ["wallet-transactions"], ["wallet"], ["walletDetails"]];
+        : [["wallet-overview"], ["wallet-transactions"], ["wallet-calendar-transactions"], ["wallet"], ["walletDetails"]];
 
     await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["dashboard"] }),

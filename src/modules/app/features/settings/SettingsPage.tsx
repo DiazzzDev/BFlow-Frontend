@@ -36,7 +36,9 @@ export const SettingsPage = () => {
     const { mutateAsync: logout, isPending: isLoggingOut } = useLogout();
 
     useEffect(() => {
-        void authService.canChangePassword().then(setCanChangePassword).catch(() => setCanChangePassword(false));
+        void authService.canChangePassword().then((canChange) => {
+            setCanChangePassword(canChange);
+        }).catch(() => setCanChangePassword(false));
     }, []);
 
     const handleLogout = async () => {

@@ -5,6 +5,7 @@ import { BalanceCard } from "./components/BalanceCard";
 import { BudgetsHealthCard } from "./components/BudgetsHealthCard";
 import { QuickRegisterCard } from "./components/QuickRegisterCard";
 import { RecentActivityCard } from "./components/RecentActivityCard";
+import { DashboardWallets } from "./components/DashboardWallets";
 import { useDashboardPage } from "./hooks/useDashboardPage";
 
 import { Button } from "@/components/controls/Button";
@@ -46,8 +47,8 @@ export const DashboardPage = () => {
                             isLoading={page.isLoadingBalance}
                             total={page.balanceTotal}
                             currency={page.currency}
-                            averageIncome={page.averageIncome}
-                            averageExpenses={page.averageExpenses}
+                            monthIncome={page.monthIncome}
+                            monthExpenses={page.monthExpenses}
                         />
                     </div>
                     <div className="order-4 min-w-0">
@@ -72,6 +73,7 @@ export const DashboardPage = () => {
                     </div>
                 </div>
             </div>
+            <DashboardWallets />
         </div>
     );
 };

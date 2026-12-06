@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 
 import { Header } from "./components/Header.tsx";
@@ -11,13 +11,23 @@ import { useTranslation } from "react-i18next";
 
 export const AppLayout = () => {
     const [isNavOpen, setIsNavOpen] = useState(false);
+    const menuTriggerRef = useRef<HTMLButtonElement>(null);
+    const wasNavOpen = useRef(false);
     const { pathname } = useLocation();
     const { t } = useTranslation();
     const { user } = useAuthStore();
+    const closeNav = useCallback(() => setIsNavOpen(false), []);
     // Prefetch list + unread count for the whole authenticated shell
     usePrefetchNotifications();
 
     const isPendingDeletion = user?.status === "PENDING_DELETION";
+
+    useEffect(() => {
+        if (wasNavOpen.current && !isNavOpen) {
+            menuTriggerRef.current?.focus();
+        }
+        wasNavOpen.current = isNavOpen;
+    }, [isNavOpen]);
 
     const documentTitle = useMemo((): string => {
         const walletMatch = pathname.match(/^\/app\/wallets\/([^/]+)/);
@@ -46,9 +56,9 @@ export const AppLayout = () => {
 
     return (
         <div className="flex h-dvh overflow-hidden bg-surface-hard bg-[linear-gradient(135deg,var(--color-secondary-15)_0%,var(--color-surface-hard)_38%,var(--color-surface-hard)_100%)]">
-            <Navbar isOpen={isNavOpen} onClose={() => setIsNavOpen(false)} />
+            <Navbar isOpen={isNavOpen} onClose={closeNav} />
             <section className="flex min-w-0 flex-1 flex-col">
-                <Header onOpenNav={() => setIsNavOpen(true)} />
+                <Header menuButtonRef={menuTriggerRef} onOpenNav={() => setIsNavOpen(true)} />
                 <div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
                     <Outlet />
                 </div>

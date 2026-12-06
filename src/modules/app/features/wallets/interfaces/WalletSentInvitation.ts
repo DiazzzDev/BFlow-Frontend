@@ -1,4 +1,9 @@
-export type WalletSentInvitationStatus = "PENDING" | "ACCEPTED" | "DECLINED" | '';
+export type WalletSentInvitationStatus =
+    | "PENDING"
+    | "ACCEPTED"
+    | "REJECTED"
+    | "EXPIRED"
+    | "CANCELED";
 
 export interface WalletSentInvitation {
     id: string;

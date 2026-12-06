@@ -27,7 +27,10 @@ export const BudgetsHealthCard = ({
     onReviewBudgets,
 }: BudgetsHealthCardProps) => {
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const percentFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
+        maximumFractionDigits: 2,
+    });
 
     // Navigate to budgets list (or custom handler)
     const handleReview = () => {
@@ -66,8 +69,14 @@ export const BudgetsHealthCard = ({
 
                 {!isLoading &&
                     budgets.map((budget) => {
-                        const hasProgress = budget.percentage !== null && budget.percentage !== undefined;
-                        const percentage = Math.max(0, Math.min(100, budget.percentage ?? 0));
+                        const hasAmounts = budget.spent !== null && budget.spent !== undefined
+                            && budget.budgetLimit !== null && budget.budgetLimit !== undefined
+                            && budget.budgetLimit > 0;
+                        const hasProgress = hasAmounts || (budget.percentage !== null && budget.percentage !== undefined);
+                        const percentage = hasAmounts
+                            ? (budget.spent! / budget.budgetLimit!) * 100
+                            : budget.percentage ?? 0;
+                        const barPercentage = Math.max(0, Math.min(100, percentage));
                         const progressColor = budget.color ?? (budget.status === "EXCEEDED" ? "var(--color-danger)" : "var(--color-primary)");
 
                         return (
@@ -84,7 +93,7 @@ export const BudgetsHealthCard = ({
                                     {hasProgress ? (
                                         <RolldownNumber
                                             value={percentage}
-                                            formatValue={(value) => `${Math.round(value)}%`}
+                                            formatValue={(value) => t("dashboard.budgetConsumedPercentage", { percentage: percentFormatter.format(value) })}
                                             duration={0.8}
                                             className="shrink-0 text-xs font-semibold text-primary"
                                         />
@@ -97,13 +106,11 @@ export const BudgetsHealthCard = ({
                                 {hasProgress ? (
                                     <>
                                         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-light-10">
-                                            <div className="h-full rounded-full" style={{ width: `${percentage}%`, backgroundColor: progressColor }} />
+                                            <div className="h-full rounded-full" style={{ width: String(barPercentage) + "%", backgroundColor: progressColor }} />
                                         </div>
                                         <p className="mt-1.5 truncate text-[11px] text-helper">
-                                            {budget.remaining !== null && budget.remaining !== undefined && budget.budgetLimit !== null && budget.budgetLimit !== undefined
-                                                ? t("dashboard.budgetRemaining", { remaining: formatCurrency(budget.remaining), limit: formatCurrency(budget.budgetLimit) })
-                                                : budget.spent !== null && budget.spent !== undefined && budget.budgetLimit !== null && budget.budgetLimit !== undefined
-                                                    ? t("dashboard.budgetSpent", { spent: formatCurrency(budget.spent), limit: formatCurrency(budget.budgetLimit) })
+                                            {hasAmounts
+                                                ? t("dashboard.budgetSpent", { spent: formatCurrency(budget.spent!), limit: formatCurrency(budget.budgetLimit!) })
                                                     : t("dashboard.updated", { date: formatterDynamicDate(budget.updatedAt) })}
                                         </p>
                                     </>
