@@ -24,6 +24,9 @@ const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/
 const random = () => { const bytes = new Uint8Array(32); crypto.getRandomValues(bytes); return b64(bytes); };
 
 type OAuthTransaction = { state: string; verifier: string; createdAt: number };
+// Tokens must be shared across same-origin tabs so a new BFlow tab can restore
+// the Cognito session. OAuth PKCE state remains tab-scoped in sessionStorage.
+const saveTokens = (tokens: CognitoTokens) => localStorage.setItem(keys.tokens, JSON.stringify(tokens));
 const saveTransaction = (transaction: OAuthTransaction) => {
     sessionStorage.setItem(keys.state, transaction.state);
     sessionStorage.setItem(keys.verifier, transaction.verifier);
@@ -64,16 +67,29 @@ export const exchangeAuthorizationCode = async (): Promise<CognitoTokens> => {
     const payload = await response.json() as { access_token?: string; id_token?: string; refresh_token?: string };
     if (!payload.access_token || !payload.id_token) {throw new Error("Cognito returned incomplete tokens.");}
     const tokens = { accessToken: payload.access_token, idToken: payload.id_token, refreshToken: payload.refresh_token };
-    sessionStorage.setItem(keys.tokens, JSON.stringify(tokens)); clearTransaction(); return tokens;
+    saveTokens(tokens); clearTransaction(); return tokens;
 };
 
 export const getStoredCognitoTokens = (): CognitoTokens | null => {
-    const raw = sessionStorage.getItem(keys.tokens);
+    const raw = localStorage.getItem(keys.tokens) ?? sessionStorage.getItem(keys.tokens);
     if (!raw) {return null;}
-    try { return JSON.parse(raw) as CognitoTokens; } catch { sessionStorage.removeItem(keys.tokens); return null; }
+    try {
+        const tokens = JSON.parse(raw) as CognitoTokens;
+        // Migrate sessions created before cross-tab support.
+        saveTokens(tokens);
+        sessionStorage.removeItem(keys.tokens);
+        return tokens;
+    } catch {
+        localStorage.removeItem(keys.tokens);
+        sessionStorage.removeItem(keys.tokens);
+        return null;
+    }
 };
 
-export const clearStoredCognitoTokens = () => sessionStorage.removeItem(keys.tokens);
+export const clearStoredCognitoTokens = () => {
+    localStorage.removeItem(keys.tokens);
+    sessionStorage.removeItem(keys.tokens);
+};
 
 const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
     try { const encoded = token.split(".")[1]; return encoded ? JSON.parse(atob(encoded.replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown> : null; } catch { return null; }
@@ -89,7 +105,7 @@ export const getCognitoTokens = async (): Promise<CognitoTokens | null> => {
     const payload = await response.json() as { access_token?: string; id_token?: string; refresh_token?: string };
     if (!payload.access_token || !payload.id_token) { clearStoredCognitoTokens(); return null; }
     const renewed = { accessToken: payload.access_token, idToken: payload.id_token, refreshToken: payload.refresh_token ?? tokens.refreshToken };
-    sessionStorage.setItem(keys.tokens, JSON.stringify(renewed)); return renewed;
+    saveTokens(renewed); return renewed;
 };
 
 export const getIdTokenClaims = () => { const tokens = getStoredCognitoTokens(); return tokens ? decodeJwtPayload(tokens.idToken) : null; };

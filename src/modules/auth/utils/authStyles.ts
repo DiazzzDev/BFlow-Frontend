@@ -14,7 +14,7 @@ export const authErrorClass = "text-xs text-danger";
 export const authHintClass = "text-xs text-helper";
 
 export const authPrimaryButtonClass =
-    "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-light transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50";
 
 export const authTextLinkClass =
     "font-medium text-primary transition-colors hover:text-primary-dark";

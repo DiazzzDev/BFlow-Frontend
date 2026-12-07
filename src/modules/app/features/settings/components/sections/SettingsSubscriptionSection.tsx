@@ -18,8 +18,10 @@ export const SettingsSubscriptionSection = ({
     const {
         subscription,
         statusLabel,
+        summary,
         endDate,
         daysRemaining,
+        daysRemainingHint,
         canCancel,
         history,
         isLoading,
@@ -57,6 +59,11 @@ export const SettingsSubscriptionSection = ({
                                     {t("settings.subscriptionEndsAt", { date: endDate })}
                                 </p>
                             ) : null}
+                            {summary ? (
+                                <p className="mt-2 max-w-2xl text-sm text-helper">
+                                    {summary}
+                                </p>
+                            ) : null}
                         </div>
                         {daysRemaining !== null ? (
                             <div className="text-left sm:text-right">
@@ -64,7 +71,7 @@ export const SettingsSubscriptionSection = ({
                                     {t("settings.subscriptionDays", { count: daysRemaining })}
                                 </p>
                                 <p className="text-sm text-helper">
-                                    {t("settings.subscriptionDaysHint")}
+                                    {daysRemainingHint}
                                 </p>
                             </div>
                         ) : null}

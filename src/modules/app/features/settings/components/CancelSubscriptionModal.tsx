@@ -40,7 +40,12 @@ export const CancelSubscriptionModal = ({
 
         toast.promise(promise, {
             loading: t("subscription.cancelLoading"),
-            success: (response) => getApiMessage(response, t("subscription.cancelSuccess")),
+            success: (response) => getApiMessage(
+                response,
+                t(subscription?.provider === "polar"
+                    ? "subscription.cancelScheduledSuccess"
+                    : "subscription.cancelSuccess"),
+            ),
             error: (error) => getApiErrorMessage(error, t("subscription.cancelError")),
         });
 
@@ -54,8 +59,14 @@ export const CancelSubscriptionModal = ({
             ...user,
             subscription: {
                 ...subscription,
-                status: "CANCELED",
-                nextBillingAt: null,
+                status: subscription.provider === "polar"
+                    ? subscription.status
+                    : "CANCELED",
+                autoRenew: false,
+                cancelAtPeriodEnd: subscription.provider === "polar",
+                nextBillingAt: subscription.provider === "polar"
+                    ? subscription.nextBillingAt
+                    : null,
             },
         });
         onClose();
@@ -78,7 +89,12 @@ export const CancelSubscriptionModal = ({
                     <p>{t("subscription.cancelModalDescription", { planName: subscription?.planName ?? "" })}</p>
                 </div>
                 <p className="text-sm text-helper">
-                    {t("subscription.cancelModalHint")}
+                    {t(subscription?.provider === "polar"
+                        ? subscription?.trialEndsAt
+                            && new Date(subscription.trialEndsAt).getTime() > Date.now()
+                            ? "subscription.cancelModalPolarTrialHint"
+                            : "subscription.cancelModalPolarHint"
+                        : "subscription.cancelModalHint")}
                 </p>
                 <ModalActionFooter>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

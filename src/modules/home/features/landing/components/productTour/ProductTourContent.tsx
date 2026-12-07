@@ -6,10 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import OptionWheel from "../reactBits/OptionWheel";
 import { BudgetProgress } from "@/modules/app/features/budgetView/components/BudgetProgress";
-import { QuickRegisterCard } from "@/modules/app/features/dashboard/components/QuickRegisterCard";
-import { useGetBudgetsHealth } from "@/modules/app/features/dashboard/hooks/useGetBudgetsHealth";
 import { useAuth } from "@/auth/hooks/useAuth";
-import { useAuthStore } from "@/auth/authStore";
 import { Button } from "@/components/controls/Button";
 import { useTheme } from "@/theme/ThemeProvider";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
@@ -28,10 +25,49 @@ const OPTION_KEYS = [
 ] as const;
 
 const BUDGET_EXAMPLE = {
+  name: "Presupuesto mensual",
   spent: 72,
   limit: 100,
   remaining: 28,
   currency: "USD",
+};
+
+const QuickRegisterPreview = () => {
+  const { t } = useTranslation();
+
+  return (
+    <section
+      aria-hidden="true"
+      className="flex w-full min-w-0 flex-col rounded-3xl border border-light-10 bg-surface/50 p-6 backdrop-blur-3xl sm:p-8"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-2xl font-semibold tracking-tight text-light sm:text-3xl">
+          {t("dashboard.quickRegister")}
+        </p>
+        <p className="max-w-[55%] truncate text-xs text-helper">
+          {t("dashboard.walletLabel")}: {t("home.productTour.exampleWallet")}
+        </p>
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-light-10 bg-surface-hard/60 p-1">
+        <span className="rounded-lg bg-primary px-3 py-2 text-center text-sm font-medium text-white">
+          {t("transactions.expenseTab")}
+        </span>
+        <span className="rounded-lg px-3 py-2 text-center text-sm font-medium text-helper">
+          {t("transactions.incomeTab")}
+        </span>
+      </div>
+      <span className="mt-5 text-xs text-helper">{t("dashboard.amount")}</span>
+      <span className="mt-1.5 flex h-11 items-center rounded-lg border border-light-10 bg-surface-hard px-3 text-sm text-helper">
+        {t("dashboard.amountPlaceholder")}
+      </span>
+      <span className="mt-2 text-xs text-helper">
+        {t("dashboard.quickRegisterHint")}
+      </span>
+      <span className="mt-4 flex h-11 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white">
+        {t("dashboard.saveExpense")}
+      </span>
+    </section>
+  );
 };
 
 const ReceiptFlowPreview = () => {
@@ -205,15 +241,13 @@ const ScheduledPreview = () => {
 
 const ProductMoment = ({
   index,
-  isAuthenticated,
   budget,
 }: {
   index: number;
-  isAuthenticated: boolean;
   budget?: { name: string; spent: number; limit: number; currency: string };
 }) => {
   if (index === 0) {
-    return <QuickRegisterCard preview allowPreviewActions={isAuthenticated} />;
+    return <QuickRegisterPreview />;
   }
 
   if (index === 1) {
@@ -240,27 +274,11 @@ const ProductTourContent = () => {
   const { theme } = useTheme();
   const { isAuthenticated, isChecking } = useAuth();
   const handleProClick = useStartProCheckout();
-  const walletCurrency = useAuthStore(
-    (state) =>
-      state.user?.wallets?.find((wallet) => wallet.defaultWallet)?.currency ??
-      state.user?.wallets?.[0]?.currency,
-  );
-  const { data: budgetsResponse } = useGetBudgetsHealth(isAuthenticated);
   const reduceMotion = useReducedMotion() ?? false;
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [wheelPosition, setWheelPosition] = useState(0);
   const [isProductTourEngaged, setIsProductTourEngaged] = useState(false);
   const options = useMemo(() => OPTION_KEYS.map((key) => t(key)), [t]);
-  const firstBudget = budgetsResponse?.data?.[0];
-  const liveBudget =
-    firstBudget && (firstBudget.budgetLimit ?? 0) > 0
-      ? {
-          name: firstBudget.displayName,
-          spent: firstBudget.spent ?? 0,
-          limit: firstBudget.budgetLimit ?? 0,
-          currency: walletCurrency ?? BUDGET_EXAMPLE.currency,
-        }
-      : undefined;
 
   useEffect(() => {
     if (reduceMotion || isProductTourEngaged) {
@@ -378,8 +396,7 @@ const ProductTourContent = () => {
                 >
                   <ProductMoment
                     index={selectedIndex}
-                    isAuthenticated={isAuthenticated}
-                    budget={liveBudget}
+                    budget={BUDGET_EXAMPLE}
                   />
                 </motion.div>
               </AnimatePresence>

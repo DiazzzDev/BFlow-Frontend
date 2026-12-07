@@ -244,6 +244,11 @@
         "subscriptionEndsAt": "Finaliza el {{date}}.",
         "subscriptionDays": "{{count}} días",
         "subscriptionDaysHint": "para que finalice",
+        "subscriptionTrialDaysHint": "de prueba gratis Pro restantes",
+        "subscriptionTrialSummary": "{{planName}} es gratis hasta el {{date}}. Después se cobrará {{amount}} automáticamente cada {{period}}.",
+        "subscriptionTrialCancelled": "Tu prueba gratis termina el {{date}} y no se renovará. No se te cobrará.",
+        "subscriptionCancellationScheduled": "Tendrás acceso a Pro hasta el {{date}} y no se renovará.",
+        "subscriptionNextCharge": "Próximo cobro: {{amount}} el {{date}}.",
         "subscriptionPlansAndPayments": "Planes y pagos",
         "subscriptionPlansAndPaymentsDescription": "Compara los planes disponibles y cambia el tuyo.",
         "subscriptionViewPlans": "Ver planes",
@@ -318,6 +323,9 @@
         "status": {
             "PENDING_ACTIVATION": "Pendiente de activación",
             "ACTIVE": "Activa",
+            "TRIAL": "Prueba gratis",
+            "PRO": "BFlow Pro",
+            "CANCEL_SCHEDULED": "Cancelación programada",
             "EXPIRED": "Vencida",
             "CANCELED": "Cancelada",
             "PAST_DUE": "Pago pendiente"
@@ -329,7 +337,25 @@
         "cancelError": "No se pudo cancelar la suscripción",
         "cancelModalTitle": "Cancelar suscripción",
         "cancelModalDescription": "¿Quieres cancelar tu suscripción al plan {{planName}}?",
-        "cancelModalHint": "Esta acción se enviará inmediatamente para cancelar tu suscripción actual."
+        "cancelModalHint": "Esta acción se enviará inmediatamente para cancelar tu suscripción actual.",
+        "cancelModalPolarTrialHint": "Tu prueba seguirá activa hasta que termine y Polar no hará el cobro después de cancelarla.",
+        "cancelModalPolarHint": "Mantendrás el acceso a BFlow Pro hasta que termine el periodo actual. Polar no renovará ni volverá a cobrarte.",
+        "cancelScheduledSuccess": "Cancelación programada. Mantendrás el acceso hasta el final del periodo actual.",
+        "interval": {
+            "MONTHLY": "mes",
+            "YEARLY": "año"
+        },
+        "trialSuccessTitle": "Tu prueba de BFlow Pro está activa",
+        "trialSuccessDescription": "Tienes acceso Pro hasta el {{date}}. Después se cobrará {{amount}} cada {{period}}, salvo que canceles.",
+        "activeSuccessTitle": "Tu plan BFlow Pro está activo",
+        "activeSuccessDescription": "Ya puedes disfrutar todas las funciones de BFlow Pro.",
+        "confirmingTitle": "Confirmando tu suscripción…",
+        "confirmingDescription": "Esto suele tomar unos segundos.",
+        "processingTitle": "Tu suscripción está en proceso",
+        "processingDescription": "Actualizaremos tu plan en cuanto Polar confirme el evento.",
+        "lookupErrorTitle": "No pudimos consultar tu suscripción",
+        "lookupErrorDescription": "Puedes revisarla de nuevo desde tu cuenta.",
+        "viewSubscription": "Ver mi suscripción"
     },
     "budgets": {
         "createLoading": "Creando presupuesto...",

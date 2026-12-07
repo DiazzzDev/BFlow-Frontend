@@ -244,6 +244,11 @@
         "subscriptionEndsAt": "Ends on {{date}}.",
         "subscriptionDays": "{{count}} days",
         "subscriptionDaysHint": "until it ends",
+        "subscriptionTrialDaysHint": "of free Pro trial remaining",
+        "subscriptionTrialSummary": "{{planName}} is free until {{date}}. Then {{amount}} will be charged automatically every {{period}}.",
+        "subscriptionTrialCancelled": "Your free trial ends {{date}} and will not renew. You will not be charged.",
+        "subscriptionCancellationScheduled": "Your Pro access continues until {{date}} and will not renew.",
+        "subscriptionNextCharge": "Next charge: {{amount}} on {{date}}.",
         "subscriptionPlansAndPayments": "Plans and payments",
         "subscriptionPlansAndPaymentsDescription": "Compare the available plans and change yours.",
         "subscriptionViewPlans": "View plans",
@@ -318,6 +323,9 @@
         "status": {
             "PENDING_ACTIVATION": "Pending activation",
             "ACTIVE": "Active",
+            "TRIAL": "Free trial",
+            "PRO": "BFlow Pro",
+            "CANCEL_SCHEDULED": "Cancellation scheduled",
             "EXPIRED": "Expired",
             "CANCELED": "Canceled",
             "PAST_DUE": "Payment overdue"
@@ -329,7 +337,25 @@
         "cancelError": "Could not cancel the subscription",
         "cancelModalTitle": "Cancel subscription",
         "cancelModalDescription": "Do you want to cancel your {{planName}} subscription?",
-        "cancelModalHint": "This action will be sent immediately to cancel your current subscription."
+        "cancelModalHint": "This action will be sent immediately to cancel your current subscription.",
+        "cancelModalPolarTrialHint": "Your trial will remain active until it ends, and Polar will not charge you after cancellation.",
+        "cancelModalPolarHint": "Your BFlow Pro access will remain active until the current period ends. Polar will not renew or charge you again.",
+        "cancelScheduledSuccess": "Cancellation scheduled. Your access remains active until the end of the current period.",
+        "interval": {
+            "MONTHLY": "month",
+            "YEARLY": "year"
+        },
+        "trialSuccessTitle": "Your BFlow Pro trial is active",
+        "trialSuccessDescription": "You have Pro access until {{date}}. Then {{amount}} will be charged every {{period}} unless you cancel.",
+        "activeSuccessTitle": "Your BFlow Pro plan is active",
+        "activeSuccessDescription": "You can now use all BFlow Pro features.",
+        "confirmingTitle": "Confirming your subscription…",
+        "confirmingDescription": "This usually takes a few seconds.",
+        "processingTitle": "Your subscription is processing",
+        "processingDescription": "We will update your plan as soon as Polar confirms the event.",
+        "lookupErrorTitle": "We could not check your subscription",
+        "lookupErrorDescription": "You can check it again from your account.",
+        "viewSubscription": "View my subscription"
     },
     "budgets": {
         "createLoading": "Creating budget...",

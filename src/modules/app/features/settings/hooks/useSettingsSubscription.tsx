@@ -79,8 +79,31 @@ export const useSettingsSubscription = () => {
         ?? userSubscription
         ?? null;
     const freePlan = subscription ? isFreePlan(subscription) : true;
+    const isTrialing = Boolean(
+        subscription?.status === "ACTIVE"
+        && subscription.trialEndsAt
+        && new Date(subscription.trialEndsAt).getTime() > Date.now(),
+    );
+    const cancellationScheduled = subscription?.cancelAtPeriodEnd === true;
+    const trialEndDate = formatSubscriptionDate(
+        subscription?.trialEndsAt,
+        activeLanguage,
+    );
+    const renewalDate = formatSubscriptionDate(
+        subscription?.currentPeriodEnd ?? subscription?.nextBillingAt,
+        activeLanguage,
+    );
+    const billingAmount =
+        subscription?.billingAmount !== null
+        && subscription?.billingAmount !== undefined
+        && subscription.billingAmount > 0
+            ? formatCurrency(subscription.billingAmount, "USD", activeLanguage)
+            : null;
     const canCancel =
-        Boolean(subscription?.id) && !freePlan && subscription?.status !== "CANCELED";
+        Boolean(subscription?.id)
+        && !freePlan
+        && subscription?.status !== "CANCELED"
+        && !cancellationScheduled;
     const history = subscriptions.map((item) => ({
         id: item.id,
         planCode: item.planCode,
@@ -96,33 +119,72 @@ export const useSettingsSubscription = () => {
     return {
         subscription,
         statusLabel: subscription?.status
-            ? t(statusTranslationKeys[subscription.status])
+            ? isTrialing
+                ? t("subscription.status.TRIAL")
+                : cancellationScheduled
+                    ? t("subscription.status.CANCEL_SCHEDULED")
+                    : subscription.status === "ACTIVE" && !freePlan
+                        ? t("subscription.status.PRO")
+                        : t(statusTranslationKeys[subscription.status])
             : null,
-        cancellationDate: formatSubscriptionDate(
-            subscription?.endsAt ?? null,
-            activeLanguage,
-        ),
-        renewalDate: formatSubscriptionDate(
-            subscription?.nextBillingAt ?? null,
-            activeLanguage,
-        ),
-        endDate: formatSubscriptionDate(
-            subscription?.endsAt ?? subscription?.nextBillingAt,
-            activeLanguage,
-        ),
-        daysRemaining: getDaysRemaining(
-            subscription?.endsAt ?? subscription?.nextBillingAt,
-        ),
-        billingAmount:
-            subscription?.billingAmount !== null &&
-            subscription?.billingAmount !== undefined &&
-            subscription.billingAmount > 0
-                ? formatCurrency(
-                      subscription.billingAmount,
-                      "USD",
+        isTrialing,
+        cancellationScheduled,
+        trialEndDate,
+        renewalDate,
+        periodLabel: subscription?.billingPeriod
+            ? t(`subscription.interval.${subscription.billingPeriod}`)
+            : null,
+        summary: isTrialing
+            ? cancellationScheduled
+                ? t("settings.subscriptionTrialCancelled", {
+                      date: trialEndDate,
+                  })
+                : t("settings.subscriptionTrialSummary", {
+                      planName: subscription?.planName,
+                      date: trialEndDate,
+                      amount: billingAmount,
+                      period: subscription?.billingPeriod
+                          ? t(`subscription.interval.${subscription.billingPeriod}`)
+                          : "",
+                  })
+            : cancellationScheduled
+                ? t("settings.subscriptionCancellationScheduled", {
+                      date: formatSubscriptionDate(
+                          subscription?.endsAt
+                              ?? subscription?.currentPeriodEnd
+                              ?? subscription?.nextBillingAt,
+                          activeLanguage,
+                      ),
+                  })
+                : subscription?.status === "ACTIVE" && !freePlan && renewalDate && billingAmount
+                    ? t("settings.subscriptionNextCharge", {
+                          amount: billingAmount,
+                          date: renewalDate,
+                      })
+                    : null,
+        endDate: isTrialing
+            ? trialEndDate
+            : cancellationScheduled
+                ? formatSubscriptionDate(
+                      subscription?.endsAt
+                          ?? subscription?.currentPeriodEnd
+                          ?? subscription?.nextBillingAt,
                       activeLanguage,
                   )
                 : null,
+        daysRemaining: isTrialing || cancellationScheduled
+            ? getDaysRemaining(
+                  isTrialing
+                      ? subscription?.trialEndsAt
+                      : subscription?.endsAt
+                          ?? subscription?.currentPeriodEnd
+                          ?? subscription?.nextBillingAt,
+              )
+            : null,
+        daysRemainingHint: isTrialing
+            ? t("settings.subscriptionTrialDaysHint")
+            : t("settings.subscriptionDaysHint"),
+        billingAmount,
         canCancel,
         history,
         isLoading: subscriptionsQuery.isLoading,
