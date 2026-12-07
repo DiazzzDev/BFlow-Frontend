@@ -471,6 +471,7 @@
         "name": "Nombre de la billetera",
         "nameExample": "Ej. Ahorros personales",
         "description": "Descripción",
+        "createDescriptionOptional": "Descripción (opcional)",
         "descriptionPlaceholder": "Descripción",
         "initialBalance": "Balance inicial",
         "settings": "Configuración",

@@ -19,7 +19,7 @@ const DEFAULT_CURRENCY = "USD";
 
 const createWalletSchema = (t: TFunction) => z.object({
     name: z.string().min(1, t("validation.nameRequired")),
-    description: z.string().min(1, t("validation.descriptionRequired")),
+    description: z.string(),
     initialValue: z
         .string()
         .min(1, t("validation.initialBalanceRequired"))
@@ -59,7 +59,7 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
     const onSubmit = async (formData: WalletFormValues) => {
         const promise = createWallet.mutateAsync({
             name: formData.name,
-            description: formData.description || undefined,
+            description: formData.description.trim() || undefined,
             currency: DEFAULT_CURRENCY,
             initialValue: Number(formData.initialValue),
         });
@@ -102,7 +102,7 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
             </div>
 
             <div className="flex flex-col gap-1">
-                <Label htmlFor="description">{t("wallets.description")}</Label>
+                <Label htmlFor="description">{t("wallets.createDescriptionOptional")}</Label>
                 <Controller
                     name="description"
                     control={control}

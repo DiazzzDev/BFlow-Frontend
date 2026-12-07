@@ -470,6 +470,7 @@
         "name": "Wallet name",
         "nameExample": "E.g. Personal savings",
         "description": "Description",
+        "createDescriptionOptional": "Description (optional)",
         "descriptionPlaceholder": "Description",
         "initialBalance": "Initial balance",
         "settings": "Settings",
