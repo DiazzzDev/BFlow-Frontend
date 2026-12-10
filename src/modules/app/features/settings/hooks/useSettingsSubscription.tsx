@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 
@@ -26,7 +27,7 @@ const formatSubscriptionDate = (date: string | null | undefined, language: strin
     }).format(parsedDate);
 };
 
-const getDaysRemaining = (date: string | null | undefined): number | null => {
+const getDaysRemaining = (date: string | null | undefined, now: number): number | null => {
     if (!date) {
         return null;
     }
@@ -37,7 +38,7 @@ const getDaysRemaining = (date: string | null | undefined): number | null => {
         return null;
     }
 
-    return Math.max(0, Math.ceil((targetDate.getTime() - Date.now()) / 86_400_000));
+    return Math.max(0, Math.ceil((targetDate.getTime() - now) / 86_400_000));
 };
 
 const isFreePlan = (subscription: UserSubscription): boolean => {
@@ -57,6 +58,11 @@ const statusTranslationKeys = {
 
 export const useSettingsSubscription = () => {
     const { t } = useTranslation();
+    const [now, setNow] = useState<number | null>(null);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setNow(Date.now()), 0);
+        return () => window.clearTimeout(timer);
+    }, []);
     const activeLanguage = getActiveLanguage();
     const user = useAuthStore((state) => state.user);
     const userSubscription = user?.subscription ?? null;
@@ -80,9 +86,10 @@ export const useSettingsSubscription = () => {
         ?? null;
     const freePlan = subscription ? isFreePlan(subscription) : true;
     const isTrialing = Boolean(
-        subscription?.status === "ACTIVE"
+        now !== null
+        && subscription?.status === "ACTIVE"
         && subscription.trialEndsAt
-        && new Date(subscription.trialEndsAt).getTime() > Date.now(),
+        && new Date(subscription.trialEndsAt).getTime() > now,
     );
     const cancellationScheduled = subscription?.cancelAtPeriodEnd === true;
     const trialEndDate = formatSubscriptionDate(
@@ -143,29 +150,31 @@ export const useSettingsSubscription = () => {
         periodLabel: subscription?.billingPeriod
             ? t(`subscription.interval.${subscription.billingPeriod}`)
             : null,
-        summary: isTrialing
+        summary: !subscription
+            ? null
+            : isTrialing
             ? cancellationScheduled
                 ? t("settings.subscriptionTrialCancelled", {
                       date: trialEndDate,
                   })
                 : t("settings.subscriptionTrialSummary", {
-                      planName: subscription?.planName,
+                      planName: subscription.planName,
                       date: trialEndDate,
                       amount: billingAmount,
-                      period: subscription?.billingPeriod
+                      period: subscription.billingPeriod
                           ? t(`subscription.interval.${subscription.billingPeriod}`)
                           : "",
                   })
             : cancellationScheduled
                 ? t("settings.subscriptionCancellationScheduled", {
                       date: formatSubscriptionDate(
-                          subscription?.endsAt
-                              ?? subscription?.currentPeriodEnd
-                              ?? subscription?.nextBillingAt,
+                          subscription.endsAt
+                              ?? subscription.currentPeriodEnd
+                              ?? subscription.nextBillingAt,
                           activeLanguage,
                       ),
                   })
-                : subscription?.status === "ACTIVE" && !freePlan && renewalDate && billingAmount
+                : subscription.status === "ACTIVE" && !freePlan && renewalDate && billingAmount
                     ? t("settings.subscriptionNextCharge", {
                           amount: billingAmount,
                           date: renewalDate,
@@ -175,21 +184,22 @@ export const useSettingsSubscription = () => {
             ? trialEndDate
             : cancellationScheduled
                 ? formatSubscriptionDate(
-                      subscription?.endsAt
-                          ?? subscription?.currentPeriodEnd
-                          ?? subscription?.nextBillingAt,
+                      subscription.endsAt
+                          ?? subscription.currentPeriodEnd
+                          ?? subscription.nextBillingAt,
                       activeLanguage,
                   )
                 : null,
-        daysRemaining: isTrialing || cancellationScheduled
-            ? getDaysRemaining(
+        daysRemaining: !subscription || now === null || (!isTrialing && !cancellationScheduled)
+            ? null
+            : getDaysRemaining(
                   isTrialing
-                      ? subscription?.trialEndsAt
-                      : subscription?.endsAt
-                          ?? subscription?.currentPeriodEnd
-                          ?? subscription?.nextBillingAt,
-              )
-            : null,
+                      ? subscription.trialEndsAt
+                      : subscription.endsAt
+                          ?? subscription.currentPeriodEnd
+                          ?? subscription.nextBillingAt,
+                  now,
+              ),
         daysRemainingHint: isTrialing
             ? t("settings.subscriptionTrialDaysHint")
             : t("settings.subscriptionDaysHint"),

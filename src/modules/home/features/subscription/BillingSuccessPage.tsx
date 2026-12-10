@@ -46,7 +46,9 @@ export const BillingSuccessPage = () => {
                 }
                 await new Promise((resolve) => setTimeout(resolve, 1500));
             }
-            if (!cancelled) setState("processing");
+            if (!cancelled) {
+                setState("processing");
+            }
         };
         void poll();
         return () => { cancelled = true; };

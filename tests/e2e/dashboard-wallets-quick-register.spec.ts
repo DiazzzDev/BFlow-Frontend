@@ -27,7 +27,7 @@ test.describe("dashboard wallets and quick register", () => {
         await page.getByLabel(/monto|amount/i).fill("12.50");
         const request = page.waitForRequest((candidate) => candidate.url().includes("/api/v1/incomes/quick") && candidate.method() === "POST");
         await page.getByRole("button", { name: /guardar ingreso|save income/i }).click();
-        await expect((await request).postDataJSON()).toEqual({ amount: 12.5 });
+        expect((await request).postDataJSON()).toEqual({ amount: 12.5 });
     });
 
     test("shows the wallet strip only when there are multiple wallets", async ({ page }) => {

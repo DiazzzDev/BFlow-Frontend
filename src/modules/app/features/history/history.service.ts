@@ -50,14 +50,28 @@ export const getHistory = async ({
         params.set("type", type);
     }
 
-    if (dateFrom) params.set("dateFrom", dateFrom);
-    if (dateTo) params.set("dateTo", dateTo);
-    if (dateFromInstant) params.set("dateFromInstant", dateFromInstant);
-    if (dateToExclusiveInstant) params.set("dateToExclusiveInstant", dateToExclusiveInstant);
-    if (filterWalletId) params.set("filterWalletId", filterWalletId);
+    if (dateFrom) {
+        params.set("dateFrom", dateFrom);
+    }
+    if (dateTo) {
+        params.set("dateTo", dateTo);
+    }
+    if (dateFromInstant) {
+        params.set("dateFromInstant", dateFromInstant);
+    }
+    if (dateToExclusiveInstant) {
+        params.set("dateToExclusiveInstant", dateToExclusiveInstant);
+    }
+    if (filterWalletId) {
+        params.set("filterWalletId", filterWalletId);
+    }
     categoryIds?.forEach((categoryId) => params.append("categoryIds", categoryId));
-    if (minimumAmount) params.set("minimumAmount", minimumAmount);
-    if (maximumAmount) params.set("maximumAmount", maximumAmount);
+    if (minimumAmount) {
+        params.set("minimumAmount", minimumAmount);
+    }
+    if (maximumAmount) {
+        params.set("maximumAmount", maximumAmount);
+    }
 
     return await apiRequest<PaginatedListResponse<Transaction>>(
         `${transactionsUrl}?${params.toString()}`,

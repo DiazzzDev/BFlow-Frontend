@@ -57,7 +57,9 @@ const getDateBounds = (range: string) => {
 };
 
 const normalizedAmount = (value: string) => {
-    if (!value.trim()) return null;
+    if (!value.trim()) {
+        return null;
+    }
     const amount = Number(value);
     return Number.isFinite(amount) && amount >= 0 ? String(amount) : null;
 };
@@ -245,7 +247,9 @@ export const HistoryPage = () => {
                 <NewTransactionModal
                     isModalOpen={Boolean(viewTransaction)}
                     setIsModalOpen={(open) => {
-                        if (!open) setViewTransaction(null);
+                        if (!open) {
+                            setViewTransaction(null);
+                        }
                     }}
                     mode="view"
                     transaction={viewTransaction}

@@ -149,7 +149,7 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectD
                     <div>
                     <p className="mb-2 text-sm font-semibold text-helper">{t("walletView.recurringFrequency")}</p>
                     <div className="flex flex-wrap gap-2" aria-label={t("walletView.recurringFrequency")}>
-                        {([["ALL", t("walletView.recurringAllFrequencies")], ...RECURRING_FREQUENCY_OPTIONS.map((option) => [option.value, t(`budgets.periods.${option.value.toLowerCase()}`, { defaultValue: option.label })] as const)] as const).map(([value, label]) => <Badge key={value} selected={frequency === value} onClick={() => setFrequency(value as "ALL" | RecurringFrequency)}>{label}</Badge>)}
+                        {([["ALL", t("walletView.recurringAllFrequencies")], ...RECURRING_FREQUENCY_OPTIONS.map((option) => [option.value, t(`budgets.periods.${option.value.toLowerCase()}`, { defaultValue: option.label })] as const)] as const).map(([value, label]) => <Badge key={value} selected={frequency === value} onClick={() => setFrequency(value)}>{label}</Badge>)}
                     </div>
                     </div>
                 </div>
