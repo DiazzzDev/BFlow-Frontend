@@ -3,6 +3,7 @@ import {
     syncAuthUser,
 } from "@/auth/services/session.service";
 import { authService } from "@/auth/services/authService";
+import { beginAuthorization, shouldProbeManagedLoginSession } from "@/auth/cognito/oidc";
 import { useAuthStore } from "@/auth/authStore";
 
 type BootstrapOptions = {
@@ -40,6 +41,12 @@ export const bootstrapAuth = async (
         }
 
         if (!tokens) {
+            const path = window.location.pathname;
+            const shouldCheckSso = path.startsWith("/app");
+            if (shouldCheckSso && shouldProbeManagedLoginSession()) {
+                await beginAuthorization(undefined, { silent: true });
+                return;
+            }
             clearSession();
             return;
         }

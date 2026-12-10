@@ -33,7 +33,7 @@ export const UserMenuLanguage = () => {
                             aria-label={LANGUAGE_LABELS[language]}
                             title={LANGUAGE_LABELS[language]}
                             onClick={() => void changeLanguage(language)}
-                            className={`cursor-pointer rounded-md px-2 py-0.5 text-xs font-semibold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${isActive ? "bg-primary text-light" : "text-helper hover:text-light"
+                            className={`cursor-pointer rounded-md px-2 py-0.5 text-xs font-semibold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${isActive ? "bg-primary text-primary-foreground" : "text-helper hover:text-light"
                                 }`}
                         >
                             {language}

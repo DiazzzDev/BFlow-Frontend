@@ -63,12 +63,12 @@ export const sortPlansForDisplay = (plans: Plan[]) =>
     });
 
 export const isFeaturedPlan = (plan: Plan, plans: Plan[]) => {
-    if (isFreePlan(plan) || plan.billingPeriod !== "MONTHLY") {
+    if (isFreePlan(plan) || plan.billingPeriod !== "YEARLY") {
         return false;
     }
 
     const monthlyPaidPlans = plans.filter(
-        (candidate) => !isFreePlan(candidate) && candidate.billingPeriod === "MONTHLY",
+        (candidate) => !isFreePlan(candidate) && candidate.billingPeriod === "YEARLY",
     );
 
     if (monthlyPaidPlans.length === 0) {

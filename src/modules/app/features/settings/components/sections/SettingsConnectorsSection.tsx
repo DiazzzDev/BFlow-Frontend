@@ -17,6 +17,18 @@ export const SettingsConnectorsSection = () => {
     const mcpServerUrl = getMcpServerUrl();
     const { status: gmailStatus, isStatusLoading, connect, sync, disconnect } = useGmailIntegration();
     const isGmailConnected = gmailStatus?.connected === true;
+    const cliConnectors = mcpServerUrl ? [
+        {
+            name: t("settings.integrations.geminiCliTitle"),
+            description: t("settings.integrations.geminiCliDescription"),
+            command: `gemini mcp add --transport http -s user bflow-studio ${mcpServerUrl}`,
+        },
+        {
+            name: t("settings.integrations.githubCopilotTitle"),
+            description: t("settings.integrations.githubCopilotDescription"),
+            command: `copilot mcp add --transport http bflow-studio ${mcpServerUrl}`,
+        },
+    ] : [];
 
     const handleGmailConnect = () => {
         const promise = connect.mutateAsync().then(({ data }) => {
@@ -65,6 +77,15 @@ export const SettingsConnectorsSection = () => {
         }
     };
 
+    const handleCopyCommand = async (command: string) => {
+        try {
+            await navigator.clipboard.writeText(command);
+            toast.success(t("settings.integrations.commandCopied"));
+        } catch {
+            toast.error(t("settings.integrations.commandCopyError"));
+        }
+    };
+
     return (
         <SettingsContentCard
             title={t("settings.integrations.title")}
@@ -95,6 +116,28 @@ export const SettingsConnectorsSection = () => {
                         <span className="text-sm text-helper">{t("settings.connectors.unavailable")}</span>
                     )}
                 </div>
+
+                {cliConnectors.map((connector) => (
+                    <div key={connector.name} className="flex flex-col gap-3 py-5">
+                        <div>
+                            <h3 className="text-sm font-semibold text-light">{connector.name}</h3>
+                            <p className="mt-1 text-sm text-helper">{connector.description}</p>
+                        </div>
+                        <div className="flex min-w-0 items-start gap-2 rounded-lg border border-light-10 bg-surface-hard/40 p-2 sm:items-center">
+                            <code className="min-w-0 flex-1 whitespace-normal break-all px-1.5 py-1 text-xs text-light">
+                                {connector.command}
+                            </code>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                text={t("settings.integrations.copyCommand")}
+                                icon={<Copy className="h-3.5 w-3.5" />}
+                                onClick={() => { void handleCopyCommand(connector.command); }}
+                                className="shrink-0 px-2 py-1.5 text-xs"
+                            />
+                        </div>
+                    </div>
+                ))}
 
                 <div className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex gap-3">
