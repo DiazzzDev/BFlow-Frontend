@@ -7,6 +7,7 @@ import { useSettingsSubscription } from "../../hooks/useSettingsSubscription";
 import { SettingsContentCard } from "./SettingsContentCard";
 
 import { Button } from "@/components/controls/Button";
+import { Select } from "@/components/controls/Select";
 
 interface SettingsSubscriptionSectionProps {
     onCancelSubscription: () => void;
@@ -116,41 +117,54 @@ export const SettingsSubscriptionSection = ({
                         </div>
 
                         <div className="flex flex-col gap-4 py-5">
-                            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                                <div>
-                                    <h3 className="text-sm font-semibold text-light">
-                                        {t("settings.subscriptionHistory")}
-                                    </h3>
-                                    <p className="mt-1 text-sm text-helper">
-                                        {t("settings.subscriptionHistoryDescription")}
-                                    </p>
-                                </div>
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    <label className="text-xs font-medium text-helper">
-                                        {t("settings.subscriptionHistoryOrder")}
-                                        <select value={historyOrder} onChange={(event) => setHistoryOrder(event.target.value)} className="mt-1 block w-full rounded-lg border border-light-10 bg-surface-hard px-3 py-2 text-sm text-light">
-                                            <option value="NEWEST">{t("settings.subscriptionHistoryNewest")}</option>
-                                            <option value="OLDEST">{t("settings.subscriptionHistoryOldest")}</option>
-                                        </select>
-                                    </label>
-                                    <label className="text-xs font-medium text-helper">
-                                        {t("settings.subscriptionHistoryStatusFilter")}
-                                        <select value={historyStatus} onChange={(event) => setHistoryStatus(event.target.value)} className="mt-1 block w-full rounded-lg border border-light-10 bg-surface-hard px-3 py-2 text-sm text-light">
-                                            <option value="ALL">{t("settings.subscriptionHistoryAllStatuses")}</option>
-                                            {historyStatuses.map((status) => (
-                                                <option key={status} value={status}>{t(`subscription.status.${status}`)}</option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <label className="text-xs font-medium text-helper">
-                                        {t("settings.subscriptionHistoryPlanFilter")}
-                                        <select value={historyPlan} onChange={(event) => setHistoryPlan(event.target.value)} className="mt-1 block w-full rounded-lg border border-light-10 bg-surface-hard px-3 py-2 text-sm text-light">
-                                            <option value="ALL">{t("settings.subscriptionHistoryAllPlans")}</option>
-                                            <option value="MONTHLY">{t("settings.subscriptionHistoryMonthly")}</option>
-                                            <option value="YEARLY">{t("settings.subscriptionHistoryYearly")}</option>
-                                        </select>
-                                    </label>
-                                </div>
+                            <div>
+                                <h3 className="text-sm font-semibold text-light">
+                                    {t("settings.subscriptionHistory")}
+                                </h3>
+                                <p className="mt-1 text-sm text-helper">
+                                    {t("settings.subscriptionHistoryDescription")}
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                <label className="text-xs font-medium text-helper" htmlFor="subscription-history-order">
+                                    {t("settings.subscriptionHistoryOrder")}
+                                    <Select
+                                        id="subscription-history-order"
+                                        value={historyOrder}
+                                        onChange={(event) => setHistoryOrder(event.target.value)}
+                                        className="mt-1"
+                                    >
+                                        <option value="NEWEST">{t("settings.subscriptionHistoryNewest")}</option>
+                                        <option value="OLDEST">{t("settings.subscriptionHistoryOldest")}</option>
+                                    </Select>
+                                </label>
+                                <label className="text-xs font-medium text-helper" htmlFor="subscription-history-status">
+                                    {t("settings.subscriptionHistoryStatusFilter")}
+                                    <Select
+                                        id="subscription-history-status"
+                                        value={historyStatus}
+                                        onChange={(event) => setHistoryStatus(event.target.value)}
+                                        className="mt-1"
+                                    >
+                                        <option value="ALL">{t("settings.subscriptionHistoryAllStatuses")}</option>
+                                        {historyStatuses.map((status) => (
+                                            <option key={status} value={status}>{t(`subscription.status.${status}`)}</option>
+                                        ))}
+                                    </Select>
+                                </label>
+                                <label className="text-xs font-medium text-helper" htmlFor="subscription-history-plan">
+                                    {t("settings.subscriptionHistoryPlanFilter")}
+                                    <Select
+                                        id="subscription-history-plan"
+                                        value={historyPlan}
+                                        onChange={(event) => setHistoryPlan(event.target.value)}
+                                        className="mt-1"
+                                    >
+                                        <option value="ALL">{t("settings.subscriptionHistoryAllPlans")}</option>
+                                        <option value="MONTHLY">{t("settings.subscriptionHistoryMonthly")}</option>
+                                        <option value="YEARLY">{t("settings.subscriptionHistoryYearly")}</option>
+                                    </Select>
+                                </label>
                             </div>
                             {isError ? (
                                 <Button type="button" variant="outline" text={t("common.retry")} icon={<RefreshCw className="h-4 w-4" />} onClick={() => { void refetch(); }} className="w-full sm:w-auto" />

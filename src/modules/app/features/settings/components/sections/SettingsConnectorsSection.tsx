@@ -1,5 +1,5 @@
 import { Check, Copy, Info, RefreshCw, Unplug } from "lucide-react";
-import { SiClaude } from "@icons-pack/react-simple-icons";
+import { SiClaude, SiGithubcopilot, SiGooglegemini } from "@icons-pack/react-simple-icons";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -21,11 +21,13 @@ export const SettingsConnectorsSection = () => {
         {
             name: t("settings.integrations.geminiCliTitle"),
             description: t("settings.integrations.geminiCliDescription"),
+            icon: <SiGooglegemini className="h-6 w-6 text-[#8e75ff]" />,
             command: `gemini mcp add --transport http -s user bflow-studio ${mcpServerUrl}`,
         },
         {
             name: t("settings.integrations.githubCopilotTitle"),
             description: t("settings.integrations.githubCopilotDescription"),
+            icon: <SiGithubcopilot className="h-6 w-6 text-[#5b9cff]" />,
             command: `copilot mcp add --transport http bflow-studio ${mcpServerUrl}`,
         },
     ] : [];
@@ -110,37 +112,15 @@ export const SettingsConnectorsSection = () => {
                             href={claudeConnectorUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full sm:w-auto"
+                            className="w-full sm:w-40"
                         />
                     ) : (
                         <span className="text-sm text-helper">{t("settings.connectors.unavailable")}</span>
                     )}
                 </div>
 
-                {cliConnectors.map((connector) => (
-                    <div key={connector.name} className="flex flex-col gap-3 py-5">
-                        <div>
-                            <h3 className="text-sm font-semibold text-light">{connector.name}</h3>
-                            <p className="mt-1 text-sm text-helper">{connector.description}</p>
-                        </div>
-                        <div className="flex min-w-0 items-start gap-2 rounded-lg border border-light-10 bg-surface-hard/40 p-2 sm:items-center">
-                            <code className="min-w-0 flex-1 whitespace-normal break-all px-1.5 py-1 text-xs text-light">
-                                {connector.command}
-                            </code>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                text={t("settings.integrations.copyCommand")}
-                                icon={<Copy className="h-3.5 w-3.5" />}
-                                onClick={() => { void handleCopyCommand(connector.command); }}
-                                className="shrink-0 px-2 py-1.5 text-xs"
-                            />
-                        </div>
-                    </div>
-                ))}
-
-                <div className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex gap-3">
+                <div className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex gap-3 sm:w-[70%]">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
                             <img src={chatGptIcon} alt="" className="h-7 w-7 object-contain" />
                         </span>
@@ -159,10 +139,12 @@ export const SettingsConnectorsSection = () => {
                                         <Button
                                             type="button"
                                             variant="ghost"
-                                            text={t("settings.integrations.copyMcpUrl")}
+                                            text=""
                                             icon={<Copy className="h-3.5 w-3.5" />}
+                                            aria-label={t("settings.integrations.copyMcpUrl")}
+                                            title={t("settings.integrations.copyMcpUrl")}
                                             onClick={() => { void handleCopyMcpUrl(); }}
-                                            className="shrink-0 px-2 py-1.5 text-xs"
+                                            className="h-9 w-9 shrink-0 p-0"
                                         />
                                     </div>
                                 </div>
@@ -181,12 +163,41 @@ export const SettingsConnectorsSection = () => {
                             href="https://chatgpt.com/plugins"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full sm:w-auto"
+                            className="w-full sm:w-40"
                         />
                     ) : (
                         <span className="text-sm text-helper">{t("settings.connectors.unavailable")}</span>
                     )}
                 </div>
+
+                {cliConnectors.map((connector) => (
+                    <div key={connector.name} className="flex flex-col gap-3 py-5">
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center" aria-hidden="true">
+                                {connector.icon}
+                            </span>
+                            <div>
+                                <h3 className="text-sm font-semibold text-light">{connector.name}</h3>
+                                <p className="mt-1 text-sm text-helper">{connector.description}</p>
+                            </div>
+                        </div>
+                        <div className="flex min-w-0 items-start gap-2 rounded-lg border border-light-10 bg-surface-hard/40 p-2 sm:items-center">
+                            <code className="min-w-0 flex-1 whitespace-normal break-all px-1.5 py-1 text-xs text-light">
+                                {connector.command}
+                            </code>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                text=""
+                                icon={<Copy className="h-3.5 w-3.5" />}
+                                aria-label={t("settings.integrations.copyCommand")}
+                                title={t("settings.integrations.copyCommand")}
+                                onClick={() => { void handleCopyCommand(connector.command); }}
+                                className="h-9 w-9 shrink-0 p-0"
+                            />
+                        </div>
+                    </div>
+                ))}
 
                 <div className="flex flex-col gap-4 pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex gap-3 sm:w-[70%]">
@@ -212,7 +223,7 @@ export const SettingsConnectorsSection = () => {
                     </div>
 
                     {isStatusLoading ? (
-                        <div className="h-9 w-32 animate-pulse rounded-lg bg-light-10" />
+                        <div className="h-9 w-full animate-pulse rounded-lg bg-light-10 sm:w-40" />
                     ) : isGmailConnected ? (
                         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                             <Button
@@ -245,7 +256,7 @@ export const SettingsConnectorsSection = () => {
                                 : t("settings.integrations.gmailConnect")}
                             disabled={connect.isPending}
                             onClick={handleGmailConnect}
-                            className="w-full sm:w-auto"
+                            className="w-full sm:w-40"
                         />
                     )}
                 </div>

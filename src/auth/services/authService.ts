@@ -1,5 +1,5 @@
 import { cognitoRequest } from "@/auth/cognito/client";
-import { beginAuthorization, beginHostedPage, beginLogout, getCognitoTokens, getIdTokenClaims, isFederatedIdentity as isFederatedCognitoUser } from "@/auth/cognito/oidc";
+import { beginAuthorization, beginHostedPage, beginLogout, getCognitoTokens, getIdTokenClaims, isFederatedIdentity as isFederatedCognitoUser, storeCognitoTokens, type CognitoTokens } from "@/auth/cognito/oidc";
 import { assertEmailActionAllowed } from "@/auth/utils/emailActionRateLimit";
 import { markPendingLoginMethod } from "@/auth/utils/lastUsedLoginMethod";
 import { config } from "@/config/config";
@@ -12,6 +12,42 @@ type AuthSession = {
     };
 };
 const clientId = config.COGNITO_CLIENT_ID;
+type CognitoAuthenticationResult = {
+    AccessToken?: string;
+    IdToken?: string;
+    RefreshToken?: string;
+};
+type CognitoSignInResponse = {
+    AuthenticationResult?: CognitoAuthenticationResult;
+    ChallengeName?: string;
+    Session?: string;
+};
+export type CognitoSignInOutcome =
+    | { kind: "authenticated"; tokens: CognitoTokens }
+    | { kind: "challenge"; challengeName: string; session: string };
+
+const getSignInOutcome = (response: CognitoSignInResponse): CognitoSignInOutcome => {
+    const authentication = response.AuthenticationResult;
+    if (authentication?.AccessToken && authentication.IdToken) {
+        const tokens = {
+            accessToken: authentication.AccessToken,
+            idToken: authentication.IdToken,
+            ...(authentication.RefreshToken ? { refreshToken: authentication.RefreshToken } : {}),
+        };
+        storeCognitoTokens(tokens);
+        return { kind: "authenticated", tokens };
+    }
+
+    if (response.ChallengeName && response.Session) {
+        return {
+            kind: "challenge",
+            challengeName: response.ChallengeName,
+            session: response.Session,
+        };
+    }
+
+    throw new Error("Cognito returned neither an authentication result nor a challenge.");
+};
 const getStringClaim = (claims: Record<string, unknown> | null, name: string) => {
     const claim = claims?.[name];
     return typeof claim === "string" ? claim : "";
@@ -55,6 +91,46 @@ export const authService = {
     async confirmRegister(email: string, code: string) { return cognitoRequest("ConfirmSignUp", { ClientId: clientId, Username: email.trim().toLowerCase(), ConfirmationCode: code.trim() }); },
     async resendCode(email: string) { const username = email.trim().toLowerCase(); assertEmailActionAllowed("verification-resend", username); return cognitoRequest("ResendConfirmationCode", { ClientId: clientId, Username: username }); },
     async loginWithGoogle() { markPendingLoginMethod("Google"); await beginAuthorization("Google"); },
-    async loginWithEmail(email: string) { markPendingLoginMethod("email"); await beginAuthorization(undefined, { loginHint: email }); },
+    async loginWithEmail(email: string, password: string): Promise<CognitoSignInOutcome> {
+        markPendingLoginMethod("email");
+        const response = await cognitoRequest<CognitoSignInResponse>("InitiateAuth", {
+            AuthFlow: "USER_AUTH",
+            ClientId: clientId,
+            AuthParameters: {
+                USERNAME: email.trim().toLowerCase(),
+                PREFERRED_CHALLENGE: "PASSWORD",
+                PASSWORD: password,
+            },
+        });
+        return getSignInOutcome(response);
+    },
+    async respondToLoginChallenge(
+        email: string,
+        challengeName: string,
+        session: string,
+        responseValue: string,
+    ): Promise<CognitoSignInOutcome> {
+        const responseKey: Record<string, string> = {
+            SOFTWARE_TOKEN_MFA: "SOFTWARE_TOKEN_MFA_CODE",
+            SMS_MFA: "SMS_MFA_CODE",
+            EMAIL_OTP: "EMAIL_OTP_CODE",
+            NEW_PASSWORD_REQUIRED: "NEW_PASSWORD",
+        };
+        const challengeResponseKey = responseKey[challengeName];
+        if (!challengeResponseKey) {
+            throw new Error(`Unsupported Cognito sign-in challenge: ${challengeName}`);
+        }
+
+        const response = await cognitoRequest<CognitoSignInResponse>("RespondToAuthChallenge", {
+            ChallengeName: challengeName,
+            ClientId: clientId,
+            Session: session,
+            ChallengeResponses: {
+                USERNAME: email.trim().toLowerCase(),
+                [challengeResponseKey]: responseValue,
+            },
+        });
+        return getSignInOutcome(response);
+    },
     openManagedLogin() { beginHostedPage("login"); },
 };

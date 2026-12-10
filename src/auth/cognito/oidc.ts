@@ -27,6 +27,11 @@ const random = () => { const bytes = new Uint8Array(32); crypto.getRandomValues(
 
 type OAuthTransaction = { state: string; verifier: string; createdAt: number };
 const saveTokens = (tokens: CognitoTokens) => localStorage.setItem(keys.tokens, JSON.stringify(tokens));
+export const storeCognitoTokens = (tokens: CognitoTokens) => {
+    saveTokens(tokens);
+    clearTransaction();
+    sessionStorage.removeItem(silentProbeKey);
+};
 const saveTransaction = (transaction: OAuthTransaction) => {
     sessionStorage.setItem(keys.state, transaction.state);
     sessionStorage.setItem(keys.verifier, transaction.verifier);
@@ -138,4 +143,15 @@ export const beginHostedPage = (page: "login" | "signup" | "forgotPassword") => 
     const query = new URLSearchParams({ client_id: config.COGNITO_CLIENT_ID, response_type: "code", scope: authorizationScope(), redirect_uri: config.VITE_COGNITO_REDIRECT_SIGN_IN });
     window.location.assign(`${domain()}/${page}?${query.toString()}`);
 };
-export const beginLogout = () => { assertOAuthConfiguration(); clearStoredCognitoTokens(); const query = new URLSearchParams({ client_id: config.COGNITO_CLIENT_ID, logout_uri: config.VITE_COGNITO_REDIRECT_SIGN_OUT }); window.location.assign(`${domain()}/logout?${query.toString()}`); };
+export const beginLogout = () => {
+    assertOAuthConfiguration();
+    clearStoredCognitoTokens();
+    // Prevent a protected-route SSO probe from silently restoring the session
+    // immediately after Cognito redirects back to the app.
+    sessionStorage.setItem(silentProbeKey, Date.now().toString());
+    const query = new URLSearchParams({
+        client_id: config.COGNITO_CLIENT_ID,
+        logout_uri: config.VITE_COGNITO_REDIRECT_SIGN_OUT,
+    });
+    window.location.assign(`${domain()}/logout?${query.toString()}`);
+};

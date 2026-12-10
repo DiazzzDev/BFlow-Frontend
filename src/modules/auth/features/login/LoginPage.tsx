@@ -17,7 +17,11 @@ export const LoginPage = () => {
         ? `/auth/register?plan=${encodeURIComponent(planId)}`
         : "/auth/register";
     // Shared so Google and the register link are disabled while email login is pending
-    const { mutateAsync: loginWithEmail, isPending: isEmailLoginPending } = useLogin();
+    const {
+        mutateAsync: loginWithEmail,
+        continueChallenge,
+        isPending: isEmailLoginPending,
+    } = useLogin();
 
     return (
         <AuthCard
@@ -34,7 +38,11 @@ export const LoginPage = () => {
         >
             <GoogleButton disabled={isEmailLoginPending} />
             <AuthDivider text={t("auth.loginSeparator")} />
-            <LoginForm onSubmitLogin={loginWithEmail} isLoading={isEmailLoginPending} />
+            <LoginForm
+                onSubmitLogin={loginWithEmail}
+                onSubmitChallenge={continueChallenge}
+                isLoading={isEmailLoginPending}
+            />
         </AuthCard>
     );
 };
