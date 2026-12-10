@@ -5,7 +5,6 @@ import { markPendingLoginMethod } from "@/auth/utils/lastUsedLoginMethod";
 import { config } from "@/config/config";
 import { apiRequest } from "@/utils/api";
 
-type AuthenticationResult = { AccessToken?: string; IdToken?: string; RefreshToken?: string };
 type AuthSession = {
     tokens?: {
         accessToken: { toString: () => string };
@@ -17,17 +16,7 @@ const getStringClaim = (claims: Record<string, unknown> | null, name: string) =>
     const claim = claims?.[name];
     return typeof claim === "string" ? claim : "";
 };
-const saveTokens = (result: AuthenticationResult) => {
-    if (!result.AccessToken || !result.IdToken) {throw new Error("Cognito returned incomplete tokens.");}
-    localStorage.setItem("bflow.oidc.tokens", JSON.stringify({ accessToken: result.AccessToken, idToken: result.IdToken, refreshToken: result.RefreshToken }));
-};
-
 export const authService = {
-    async login(email: string, password: string) {
-        const result = await cognitoRequest<{ AuthenticationResult?: AuthenticationResult; ChallengeName?: string }>("InitiateAuth", { AuthFlow: "USER_PASSWORD_AUTH", ClientId: clientId, AuthParameters: { USERNAME: email.trim().toLowerCase(), PASSWORD: password } });
-        if (result.ChallengeName) {throw new Error(`Cognito challenge required: ${result.ChallengeName}`);}
-        saveTokens(result.AuthenticationResult ?? {});
-    },
     logout(): Promise<void> {
         beginLogout();
         return Promise.resolve();
@@ -43,7 +32,7 @@ export const authService = {
         const userId = getStringClaim(claims, "sub");
         return { username: getStringClaim(claims, "cognito:username") || userId, userId };
     },
-    async canChangePassword() { return Boolean(await getCognitoTokens()); },
+    async canChangePassword() { return Boolean(await getCognitoTokens()) && !isFederatedCognitoUser(); },
     isFederatedUser() { return isFederatedCognitoUser(); },
     async forgotPassword(email: string) { const username = email.trim().toLowerCase(); assertEmailActionAllowed("password-reset", username); return cognitoRequest("ForgotPassword", { ClientId: clientId, Username: username }); },
     async confirmForgotPassword(email: string, code: string, password: string) { return cognitoRequest("ConfirmForgotPassword", { ClientId: clientId, Username: email.trim().toLowerCase(), ConfirmationCode: code.trim(), Password: password }); },
@@ -66,5 +55,6 @@ export const authService = {
     async confirmRegister(email: string, code: string) { return cognitoRequest("ConfirmSignUp", { ClientId: clientId, Username: email.trim().toLowerCase(), ConfirmationCode: code.trim() }); },
     async resendCode(email: string) { const username = email.trim().toLowerCase(); assertEmailActionAllowed("verification-resend", username); return cognitoRequest("ResendConfirmationCode", { ClientId: clientId, Username: username }); },
     async loginWithGoogle() { markPendingLoginMethod("Google"); await beginAuthorization("Google"); },
+    async loginWithEmail(email: string) { markPendingLoginMethod("email"); await beginAuthorization(undefined, { loginHint: email }); },
     openManagedLogin() { beginHostedPage("login"); },
 };

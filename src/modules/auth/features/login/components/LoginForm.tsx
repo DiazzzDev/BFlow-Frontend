@@ -1,16 +1,11 @@
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowRight } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
-import { isUserNotConfirmedError } from "../login.service";
-
 import { getCognitoErrorMessage } from "@/auth/utils/cognitoErrors";
-import { PasswordInput } from "@/modules/auth/components/PasswordInput";
 import {
     authErrorClass,
     authFieldClass,
@@ -22,7 +17,6 @@ import {
 
 interface LoginCredentials {
     email: string;
-    password: string;
 }
 
 type LoginFormInputs = LoginCredentials;
@@ -39,12 +33,8 @@ export const LoginForm = ({ onSubmitLogin, isLoading }: LoginFormProps) => {
             .string()
             .min(1, t("auth.validationEmailRequired"))
             .email(t("auth.validationEmailInvalid")),
-        password: z.string().min(1, t("auth.validationPasswordRequired")),
     });
-    const navigate = useNavigate();
     const [params] = useSearchParams();
-    const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
-
     const {
         register,
         handleSubmit,
@@ -52,7 +42,7 @@ export const LoginForm = ({ onSubmitLogin, isLoading }: LoginFormProps) => {
     } = useForm<LoginFormInputs>({
         resolver: zodResolver(loginSchema),
         mode: "onSubmit",
-        defaultValues: { email: params.get("email") ?? "", password: "" },
+        defaultValues: { email: params.get("email") ?? "" },
     });
     const forgotParams = new URLSearchParams();
     const planId = params.get("plan");
@@ -69,27 +59,11 @@ export const LoginForm = ({ onSubmitLogin, isLoading }: LoginFormProps) => {
         : "/auth/forgot-password";
 
     const onInternalSubmit = async (data: LoginFormInputs) => {
-        setUnverifiedEmail(null);
-        try {
-            await toast.promise(onSubmitLogin(data), {
-                loading: t("auth.loginLoading"),
-                success: t("auth.loginSuccess"),
-                error: (err) => {
-                    if (isUserNotConfirmedError(err)) {
-                        return t("auth.unverifiedRedirect");
-                    }
-                    return getCognitoErrorMessage(err, t, "auth.loginError");
-                },
-            }).unwrap();
-        } catch (err) {
-            if (isUserNotConfirmedError(err)) {
-                const cleanEmail = data.email.trim().toLowerCase();
-                setUnverifiedEmail(cleanEmail);
-                setTimeout(() => {
-                    void navigate(`/auth/verify-account?email=${encodeURIComponent(cleanEmail)}`);
-                }, 1200);
-            }
-        }
+        await toast.promise(onSubmitLogin(data), {
+            loading: t("auth.loginLoading"),
+            success: t("auth.loginSuccess"),
+            error: (err) => getCognitoErrorMessage(err, t, "auth.loginError"),
+        }).unwrap();
     };
 
     return (
@@ -99,27 +73,6 @@ export const LoginForm = ({ onSubmitLogin, isLoading }: LoginFormProps) => {
             }}
             className="flex flex-col gap-4"
         >
-            {unverifiedEmail && (
-                <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3.5 text-sm">
-                    <AlertCircle size={18} className="mt-0.5 shrink-0 text-warning" />
-                    <div className="flex-1">
-                        <p className="font-medium text-light">{t("auth.unverifiedAccountTitle")}</p>
-                        <p className="mt-0.5 text-xs text-helper">
-                            {t("auth.unverifiedAccountDescription", { email: unverifiedEmail })}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                void navigate(`/auth/verify-account?email=${encodeURIComponent(unverifiedEmail)}`)
-                            }
-                            className="group mt-2 flex cursor-pointer items-center gap-1 text-xs font-semibold text-warning transition-opacity hover:opacity-80"
-                        >
-                            {t("auth.verifyEmailNow")} <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
-                        </button>
-                    </div>
-                </div>
-            )}
-
             <div className={authFieldClass}>
                 <label className={authLabelClass} htmlFor="txtEmail">
                     {t("auth.email")}
@@ -139,19 +92,6 @@ export const LoginForm = ({ onSubmitLogin, isLoading }: LoginFormProps) => {
             </div>
 
             <div className={authFieldClass}>
-                <label className={authLabelClass} htmlFor="txtPassword">
-                    {t("auth.password")}
-                </label>
-                <PasswordInput
-                    id="txtPassword"
-                    autoComplete="current-password"
-                    disabled={isLoading}
-                    {...register("password")}
-                    placeholder={t("auth.passwordPlaceholder")}
-                />
-                {isSubmitted && errors.password && (
-                    <p className={authErrorClass}>{errors.password.message}</p>
-                )}
                 <Link
                     to={forgotPasswordPath}
                     className={`self-end text-xs ${authTextLinkClass}`}

@@ -31,15 +31,25 @@ describe("WalletForm", () => {
         });
     });
 
-    it("requires a name and description before creating a wallet", async () => {
+    it("requires a name and allows an empty description", async () => {
         const user = userEvent.setup();
         renderWithAppProviders(<WalletForm />);
 
         await user.click(screen.getByRole("button", { name: "Crear billetera" }));
 
         expect(await screen.findByText("El nombre es obligatorio")).toBeInTheDocument();
-        expect(screen.getByText("La descripción es obligatoria")).toBeInTheDocument();
         expect(mutations.createWallet.mutateAsync).not.toHaveBeenCalled();
+
+        await user.type(screen.getByLabelText("Nombre de la billetera"), "Travel fund");
+        await user.click(screen.getByRole("button", { name: "Crear billetera" }));
+        await waitFor(() => {
+            expect(mutations.createWallet.mutateAsync).toHaveBeenCalledWith({
+                name: "Travel fund",
+                description: undefined,
+                currency: "USD",
+                initialValue: 0,
+            });
+        });
     });
 
     it("creates the wallet with a numeric balance and USD currency", async () => {
@@ -48,7 +58,7 @@ describe("WalletForm", () => {
         renderWithAppProviders(<WalletForm onSuccess={onSuccess} />);
 
         await user.type(screen.getByLabelText("Nombre de la billetera"), "Travel fund");
-        await user.type(screen.getByLabelText("Descripción"), "Savings for travel");
+        await user.type(screen.getByLabelText("Descripción (opcional)"), "Savings for travel");
         await user.clear(screen.getByLabelText("Balance inicial"));
         await user.type(screen.getByLabelText("Balance inicial"), "1250.50");
         await user.click(screen.getByRole("button", { name: "Crear billetera" }));

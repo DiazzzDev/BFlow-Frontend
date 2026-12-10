@@ -242,7 +242,7 @@ describe("wallets feature flow", () => {
         await screen.findByText("Personal wallet");
         await user.click(screen.getByRole("button", { name: "Crear billetera" }));
         await user.type(screen.getByLabelText("Nombre de la billetera"), "Travel wallet");
-        await user.type(screen.getByLabelText("Descripción"), "Trip savings");
+        await user.type(screen.getByLabelText("Descripción (opcional)"), "Trip savings");
         await user.clear(screen.getByLabelText("Balance inicial"));
         await user.type(screen.getByLabelText("Balance inicial"), "300");
         await user.click(screen.getAllByRole("button", { name: "Crear billetera" })[1]);

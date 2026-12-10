@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 test("Google login uses only the client scopes configured for this environment", async ({ page }) => {
-    await page.goto("/auth/login");
     let authorizationUrl = "";
-    await page.route("**/oauth2/authorize**", (route) => {
-        authorizationUrl = route.request().url();
-        return route.abort();
+    await page.addInitScript(() => {
+        sessionStorage.setItem("bflow.oidc.sso-probe-at", Date.now().toString());
     });
+    await page.route("**/oauth2/authorize**", (route) => {
+        const url = route.request().url();
+        if (new URL(url).searchParams.get("identity_provider") === "Google") {
+            authorizationUrl = url;
+            return route.abort();
+        }
+        return route.continue();
+    });
+    await page.goto("/auth/login");
 
     await page.getByRole("button", { name: /continuar con google|continue with google/i }).click();
     await expect.poll(() => authorizationUrl).not.toBe("");

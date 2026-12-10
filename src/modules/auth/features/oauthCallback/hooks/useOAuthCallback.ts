@@ -39,7 +39,9 @@ export const useOAuthCallback = () => {
                 console.error(error);
                 clearSession();
                 savePendingPlan(null);
-                toast.error(getApiErrorMessage(error, t("auth.loginError")));
+                if (!(error instanceof Error && error.message.includes("login_required"))) {
+                    toast.error(getApiErrorMessage(error, t("auth.loginError")));
+                }
                 void navigate("/auth/login", { replace: true });
             }
         };

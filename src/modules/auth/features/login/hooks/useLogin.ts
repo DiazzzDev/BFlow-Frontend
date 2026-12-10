@@ -6,16 +6,15 @@ import { useAuthStore } from "@/auth/authStore";
 
 interface LoginArgs {
     email: string;
-    password: string;
 }
 
 export const useLogin = () => {
     const setSession = useAuthStore((state) => state.setSession);
 
     return useMutation({
-        mutationFn: ({ email, password }: LoginArgs) => login(email, password),
+        mutationFn: ({ email }: LoginArgs) => login(email),
         onSuccess: (user) => {
-            setSession(user);
+            if (user) {setSession(user);}
         },
     });
 };

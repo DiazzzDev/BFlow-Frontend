@@ -61,7 +61,8 @@ describe("Cognito PKCE callback", () => {
         await expect(exchangeAuthorizationCode()).resolves.toEqual({ accessToken: "access", idToken: "id", refreshToken: "refresh" });
         expect(sessionStorage.getItem("bflow.oidc.state")).toBeNull();
         expect(sessionStorage.getItem("bflow.oidc.verifier")).toBeNull();
-        expect(sessionStorage.getItem("bflow.oidc.tokens")).toContain("access");
+        expect(sessionStorage.getItem("bflow.oidc.tokens")).toBeNull();
+        expect(localStorage.getItem("bflow.oidc.tokens")).toContain("access");
         expect(localStorage.getItem("bflow.oidc.transaction")).toBeNull();
     });
 

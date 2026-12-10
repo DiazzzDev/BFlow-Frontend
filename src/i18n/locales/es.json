@@ -208,7 +208,14 @@
             "gmailSyncSuccess": "Se encolaron {{count}} importaciones.",
             "gmailDisconnect": "Desconectar",
             "gmailDisconnecting": "Desconectando Gmail…",
-            "gmailDisconnected": "Gmail se desconectó."
+            "gmailDisconnected": "Gmail se desconectó.",
+            "geminiCliTitle": "Gemini CLI",
+            "geminiCliDescription": "Conecta BFlow desde Gemini CLI con este comando.",
+            "githubCopilotTitle": "GitHub Copilot",
+            "githubCopilotDescription": "Conecta BFlow desde GitHub Copilot CLI con este comando.",
+            "copyCommand": "Copiar comando",
+            "commandCopied": "Comando copiado.",
+            "commandCopyError": "No se pudo copiar el comando."
         },
         "legal": {
             "title": "Legal",
@@ -243,7 +250,7 @@
         "subscriptionDescription": "Consulta los detalles y administra tu plan actual.",
         "subscriptionEndsAt": "Finaliza el {{date}}.",
         "subscriptionDays": "{{count}} días",
-        "subscriptionDaysHint": "para que finalice",
+        "subscriptionDaysHint": "de acceso a Pro restantes",
         "subscriptionTrialDaysHint": "de prueba gratis Pro restantes",
         "subscriptionTrialSummary": "{{planName}} es gratis hasta el {{date}}. Después se cobrará {{amount}} automáticamente cada {{period}}.",
         "subscriptionTrialCancelled": "Tu prueba gratis termina el {{date}} y no se renovará. No se te cobrará.",
@@ -317,7 +324,17 @@
             "ALL": "Todas",
             "EXPENSE": "Gastos",
             "INCOME": "Ingresos"
-        }
+        },
+        "subscriptionHistoryOrder": "Orden",
+        "subscriptionHistoryNewest": "Más recientes",
+        "subscriptionHistoryOldest": "Más antiguas",
+        "subscriptionHistoryStatusFilter": "Estado",
+        "subscriptionHistoryAllStatuses": "Todos los estados",
+        "subscriptionHistoryPlanFilter": "Plan",
+        "subscriptionHistoryAllPlans": "Todos los planes Pro",
+        "subscriptionHistoryMonthly": "Pro mensual",
+        "subscriptionHistoryYearly": "Pro anual",
+        "subscriptionHistoryNoResults": "No hay suscripciones Pro que coincidan con estos filtros."
     },
     "subscription": {
         "status": {
@@ -343,7 +360,8 @@
         "cancelScheduledSuccess": "Cancelación programada. Mantendrás el acceso hasta el final del periodo actual.",
         "interval": {
             "MONTHLY": "mes",
-            "YEARLY": "año"
+            "YEARLY": "año",
+            "every": "cada"
         },
         "trialSuccessTitle": "Tu prueba de BFlow Pro está activa",
         "trialSuccessDescription": "Tienes acceso Pro hasta el {{date}}. Después se cobrará {{amount}} cada {{period}}, salvo que canceles.",
@@ -355,7 +373,10 @@
         "processingDescription": "Actualizaremos tu plan en cuanto Polar confirme el evento.",
         "lookupErrorTitle": "No pudimos consultar tu suscripción",
         "lookupErrorDescription": "Puedes revisarla de nuevo desde tu cuenta.",
-        "viewSubscription": "Ver mi suscripción"
+        "viewSubscription": "Ver mi suscripción",
+        "confirmedEyebrow": "Suscripción confirmada",
+        "confirmingEyebrow": "Actualizando tu cuenta",
+        "paymentConfirmed": "Pago confirmado por Polar"
     },
     "budgets": {
         "createLoading": "Creando presupuesto...",
@@ -503,7 +524,6 @@
         "settings": "Configuración",
         "saveChanges": "Guardar cambios",
         "deleteTitle": "Eliminar billetera",
-        "deleteLoading": "Eliminando billetera...",
         "deleteConfirm": "Eliminar",
         "memberDeleteConfirm": "Eliminar miembro",
         "searchCollaborator": "Buscar por nombre o correo...",
@@ -530,7 +550,6 @@
         "update": "Actualizar",
         "delete": "Eliminar",
         "actions": "Acciones de la transacción",
-        "deleteLoading": "Eliminando transacción...",
         "new": "Nueva transacción",
         "required": "Requerido",
         "walletFallback": "Billetera",
@@ -656,7 +675,14 @@
         "searchResults": "Sin resultados",
         "searchHint": "Prueba con otro término de búsqueda",
         "source": "Origen",
-        "transactionSource": { "manual": "Manual", "quick": "Rápido", "recurring": "Automático", "gmail": "Gmail", "receipt": "Recibo", "import": "Importado" },
+        "transactionSource": {
+            "manual": "Manual",
+            "quick": "Rápido",
+            "recurring": "Automático",
+            "gmail": "Gmail",
+            "receipt": "Recibo",
+            "import": "Importado"
+        },
         "recurring": "Cargos automáticos",
         "recurringFilters": "Filtros",
         "recurringType": "Tipo",
@@ -1646,7 +1672,12 @@
             "title": "Tus finanzas en automático",
             "description": "Conecta Gmail, Excel, Claude o ChatGPT y deja atrás el trabajo manual.",
             "visualLabel": "Herramientas que se conectan con BFlow",
-            "items": { "gmail": "Gmail", "excel": "Excel", "claude": "Claude", "chatgpt": "ChatGPT" }
+            "items": {
+                "gmail": "Gmail",
+                "excel": "Excel",
+                "claude": "Claude",
+                "chatgpt": "ChatGPT"
+            }
         },
         "faqTitle": "Antes de empezar",
         "faqDescription": "Detalles prácticos sobre cómo funciona BFlow. Si necesitas ayuda con tu caso, estamos a un mensaje.",
@@ -1838,8 +1869,8 @@
         "restoreAccount": "Restaurar mi cuenta",
         "restoringAccount": "Restaurando...",
         "restoreAccountSuccess": "Tu cuenta fue restaurada",
-        "restoreAccountError": "No se pudo restaurar la cuenta"
-        ,"errors": {
+        "restoreAccountError": "No se pudo restaurar la cuenta",
+        "errors": {
             "unexpected": "Ocurrió un error inesperado.",
             "emailAlreadyRegistered": "Este correo electrónico ya está registrado. Inicia sesión.",
             "passwordPolicy": "La contraseña no cumple con la política de seguridad.",
