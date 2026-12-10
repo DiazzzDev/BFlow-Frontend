@@ -1,4 +1,5 @@
 import { AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -23,7 +24,16 @@ export const CancelSubscriptionModal = ({
     const user = useAuthStore((state) => state.user);
     const setSession = useAuthStore((state) => state.setSession);
     const subscription = user?.subscription ?? null;
+    const [now, setNow] = useState<number | null>(null);
     const { mutateAsync: cancelSubscription, isPending } = useCancelSubscription();
+
+    useEffect(() => {
+        if (isOpen) {
+            const timer = window.setTimeout(() => setNow(Date.now()), 0);
+            return () => window.clearTimeout(timer);
+        }
+        return undefined;
+    }, [isOpen]);
 
     const handleClose = () => {
         if (!isPending) {
@@ -40,7 +50,12 @@ export const CancelSubscriptionModal = ({
 
         toast.promise(promise, {
             loading: t("subscription.cancelLoading"),
-            success: (response) => getApiMessage(response, t("subscription.cancelSuccess")),
+            success: (response) => getApiMessage(
+                response,
+                t(subscription.provider === "polar"
+                    ? "subscription.cancelScheduledSuccess"
+                    : "subscription.cancelSuccess"),
+            ),
             error: (error) => getApiErrorMessage(error, t("subscription.cancelError")),
         });
 
@@ -54,8 +69,14 @@ export const CancelSubscriptionModal = ({
             ...user,
             subscription: {
                 ...subscription,
-                status: "CANCELED",
-                nextBillingAt: null,
+                status: subscription.provider === "polar"
+                    ? subscription.status
+                    : "CANCELED",
+                autoRenew: false,
+                cancelAtPeriodEnd: subscription.provider === "polar",
+                nextBillingAt: subscription.provider === "polar"
+                    ? subscription.nextBillingAt
+                    : null,
             },
         });
         onClose();
@@ -78,7 +99,13 @@ export const CancelSubscriptionModal = ({
                     <p>{t("subscription.cancelModalDescription", { planName: subscription?.planName ?? "" })}</p>
                 </div>
                 <p className="text-sm text-helper">
-                    {t("subscription.cancelModalHint")}
+                    {t(subscription?.provider === "polar"
+                        ? now !== null
+                            && subscription.trialEndsAt
+                            && new Date(subscription.trialEndsAt).getTime() > now
+                            ? "subscription.cancelModalPolarTrialHint"
+                            : "subscription.cancelModalPolarHint"
+                        : "subscription.cancelModalHint")}
                 </p>
                 <ModalActionFooter>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

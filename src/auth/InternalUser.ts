@@ -19,6 +19,12 @@ export interface UserSubscription {
     startsAt: string | null;
     endsAt: string | null;
     nextBillingAt: string | null;
+    billingPeriod?: "MONTHLY" | "YEARLY" | null;
+    provider?: string | null;
+    trialEndsAt?: string | null;
+    currentPeriodEnd?: string | null;
+    cancelAtPeriodEnd?: boolean;
+    autoRenew?: boolean;
 }
 
 export interface UserPlanFeatures {

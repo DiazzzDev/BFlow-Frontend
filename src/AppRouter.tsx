@@ -1,91 +1,181 @@
 import { createBrowserRouter } from "react-router";
 
-// App
-import { DashboardPage } from "./modules/app/features/dashboard/DashboardPage.tsx";
-import { WalletsPage } from "./modules/app/features/wallets/WalletsPage.tsx";
-import { WalletViewPage } from "./modules/app/features/walletView/WalletViewPage.tsx";
-import { SettingsPage } from "./modules/app/features/settings/SettingsPage.tsx";
-import { BudgetsPage } from "./modules/app/features/budgets/BudgetsPage.tsx";
-import { BudgetViewPage } from "./modules/app/features/budgetView/BudgetViewPage.tsx";
-import { HistoryPage } from "./modules/app/features/history/HistoryPage.tsx";
-import { ProtectedRoute } from "./modules/app/protectedRoute.tsx";
-import { AppLayout } from "./modules/app/AppLayout.tsx";
-// Auth
-import { AuthLayout } from "./modules/auth/AuthLayout.tsx";
-import { GuestRoute } from "./modules/auth/guestRoute.tsx";
-import { LoginPage } from "./modules/auth/features/login/LoginPage.tsx";
-import { OAuthCallbackPage } from "./modules/auth/features/oauthCallback/OAuthCallbackPage.tsx";
-import { RegisterPage } from "./modules/auth/features/register/RegisterPage.tsx";
-import { ForgotPasswordPage } from "./modules/auth/features/forgotPassword/ForgotPasswordPage.tsx";
-import { ResetPasswordPage } from "./modules/auth/features/resetPassword/ResetPasswordPage.tsx";
-import { VerifyAccountPage } from "./modules/auth/features/verifyAccount/VerifyAccountPage.tsx";
-// Landing
-import { LandingLayout } from "./modules/home/LandingLayout.tsx";
-import { LandingPage } from "./modules/home/features/landing/LandingPage.tsx";
-import { TermsPage } from "./modules/home/features/terms/TermsPage.tsx";
-import { PrivacyPage } from "./modules/home/features/privacy/PrivacyPage.tsx";
-import { CookiesPage } from "./modules/home/features/cookies/CookiesPage.tsx";
-import { ContactPage } from "./modules/home/features/contact/ContactPage.tsx";
-import { DocsPage } from "./modules/home/features/docs/DocsPage.tsx";
-import { NotFoundPage } from "./modules/404Page.tsx";
-import { SubscriptionDetailsPage } from "./modules/home/features/subscription/SubscriptionDetailPage.tsx";
-
 export const appRouter = createBrowserRouter([
-    // Landing
-    {
-        path: "/",
-        element: <LandingLayout />,
+  {
+    path: "/",
+    lazy: async () => ({
+      Component: (await import("./modules/home/LandingLayout.tsx")).LandingLayout,
+    }),
+    children: [
+      {
+        index: true,
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/landing/LandingPage.tsx")).LandingPage,
+        }),
+      },
+      {
+        path: "terms",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/terms/TermsPage.tsx")).TermsPage,
+        }),
+      },
+      {
+        path: "privacy",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/privacy/PrivacyPage.tsx")).PrivacyPage,
+        }),
+      },
+      {
+        path: "cookies",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/cookies/CookiesPage.tsx")).CookiesPage,
+        }),
+      },
+      {
+        path: "contact",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/contact/ContactPage.tsx")).ContactPage,
+        }),
+      },
+      {
+        path: "docs",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/docs/DocsPage.tsx")).DocsPage,
+        }),
+      },
+      {
+        path: "docs/:slug",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/docs/DocsPage.tsx")).DocsPage,
+        }),
+      },
+      {
+        path: "plan-details",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/subscription/SubscriptionDetailPage.tsx")).SubscriptionDetailsPage,
+        }),
+      },
+      {
+        path: "billing/success",
+        lazy: async () => ({
+          Component: (await import("./modules/home/features/subscription/BillingSuccessPage.tsx")).BillingSuccessPage,
+        }),
+      },
+    ],
+  },
+  {
+    path: "/app",
+    lazy: async () => ({
+      Component: (await import("./modules/app/protectedRoute.tsx")).ProtectedRoute,
+    }),
+    children: [
+      {
+        lazy: async () => ({
+          Component: (await import("./modules/app/AppLayout.tsx")).AppLayout,
+        }),
         children: [
-            { index: true, element: <LandingPage /> },
-            { path: "terms", element: <TermsPage /> },
-            { path: "privacy", element: <PrivacyPage /> },
-            { path: "cookies", element: <CookiesPage /> },
-            { path: "contact", element: <ContactPage /> },
-            { path: "docs", element: <DocsPage /> },
-            { path: "docs/:slug", element: <DocsPage /> },
-            { path: "plan-details", element: <SubscriptionDetailsPage /> },
+          {
+            path: "dashboard",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/dashboard/DashboardPage.tsx")).DashboardPage,
+            }),
+          },
+          {
+            path: "wallets",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/wallets/WalletsPage.tsx")).WalletsPage,
+            }),
+          },
+          {
+            path: "wallets/:id",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/walletView/WalletViewPage.tsx")).WalletViewPage,
+            }),
+          },
+          {
+            path: "history",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/history/HistoryPage.tsx")).HistoryPage,
+            }),
+          },
+          {
+            path: "settings",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/settings/SettingsPage.tsx")).SettingsPage,
+            }),
+          },
+          {
+            path: "budgets",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/budgets/BudgetsPage.tsx")).BudgetsPage,
+            }),
+          },
+          {
+            path: "budgets/:id",
+            lazy: async () => ({
+              Component: (await import("./modules/app/features/budgetView/BudgetViewPage.tsx")).BudgetViewPage,
+            }),
+          },
         ],
-    },
-    // App
-    {
-        path: "/app",
-        element: <ProtectedRoute />,
+      },
+    ],
+  },
+  {
+    path: "/auth",
+    lazy: async () => ({
+      Component: (await import("./modules/auth/AuthLayout.tsx")).AuthLayout,
+    }),
+    children: [
+      {
+        lazy: async () => ({
+          Component: (await import("./modules/auth/guestRoute.tsx")).GuestRoute,
+        }),
         children: [
-            {
-                element: <AppLayout />,
-                children: [
-                    { path: "dashboard", element: <DashboardPage /> },
-                    { path: "wallets", element: <WalletsPage /> },
-                    { path: "wallets/:id", element: <WalletViewPage /> },
-                    { path: "history", element: <HistoryPage /> },
-                    { path: "settings", element: <SettingsPage /> },
-                    { path: "budgets", element: <BudgetsPage /> },
-                    { path: "budgets/:id", element: <BudgetViewPage /> },
-                ],
-            },
+          {
+            path: "login",
+            lazy: async () => ({
+              Component: (await import("./modules/auth/features/login/LoginPage.tsx")).LoginPage,
+            }),
+          },
+          {
+            path: "register",
+            lazy: async () => ({
+              Component: (await import("./modules/auth/features/register/RegisterPage.tsx")).RegisterPage,
+            }),
+          },
+          {
+            path: "forgot-password",
+            lazy: async () => ({
+              Component: (await import("./modules/auth/features/forgotPassword/ForgotPasswordPage.tsx")).ForgotPasswordPage,
+            }),
+          },
+          {
+            path: "reset-password",
+            lazy: async () => ({
+              Component: (await import("./modules/auth/features/resetPassword/ResetPasswordPage.tsx")).ResetPasswordPage,
+            }),
+          },
+          {
+            path: "verify-account",
+            lazy: async () => ({
+              Component: (await import("./modules/auth/features/verifyAccount/VerifyAccountPage.tsx")).VerifyAccountPage,
+            }),
+          },
         ],
-    },
-
-    // Auth
-    {
-        path: "/auth",
-        element: <AuthLayout />,
-        children: [
-            {
-                element: <GuestRoute />,
-                children: [
-                    { path: "login", element: <LoginPage /> },
-                    { path: "register", element: <RegisterPage /> },
-                    { path: "forgot-password", element: <ForgotPasswordPage /> },
-                    { path: "reset-password", element: <ResetPasswordPage /> },
-                    { path: "verify-account", element: <VerifyAccountPage /> },
-                ],
-            },
-            { path: "callback", element: <OAuthCallbackPage />, handle: { hideAuthChrome: true } }
-        ],
-    },
-    {
-        path: "*",
-        element: <NotFoundPage />,
-    },
+      },
+      {
+        path: "callback",
+        lazy: async () => ({
+          Component: (await import("./modules/auth/features/oauthCallback/OAuthCallbackPage.tsx")).OAuthCallbackPage,
+        }),
+        handle: { hideAuthChrome: true },
+      },
+    ],
+  },
+  {
+    path: "*",
+    lazy: async () => ({
+      Component: (await import("./modules/404Page.tsx")).NotFoundPage,
+    }),
+  },
 ]);

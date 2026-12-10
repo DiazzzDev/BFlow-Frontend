@@ -208,7 +208,14 @@
             "gmailSyncSuccess": "{{count}} imports were queued.",
             "gmailDisconnect": "Disconnect",
             "gmailDisconnecting": "Disconnecting Gmail…",
-            "gmailDisconnected": "Gmail was disconnected."
+            "gmailDisconnected": "Gmail was disconnected.",
+            "geminiCliTitle": "Gemini CLI",
+            "geminiCliDescription": "Connect BFlow from Gemini CLI with this command.",
+            "githubCopilotTitle": "GitHub Copilot",
+            "githubCopilotDescription": "Connect BFlow from GitHub Copilot CLI with this command.",
+            "copyCommand": "Copy command",
+            "commandCopied": "Command copied.",
+            "commandCopyError": "Could not copy the command."
         },
         "legal": {
             "title": "Legal",
@@ -243,7 +250,12 @@
         "subscriptionDescription": "Review details and manage your current plan.",
         "subscriptionEndsAt": "Ends on {{date}}.",
         "subscriptionDays": "{{count}} days",
-        "subscriptionDaysHint": "until it ends",
+        "subscriptionDaysHint": "of Pro access remaining",
+        "subscriptionTrialDaysHint": "of free Pro trial remaining",
+        "subscriptionTrialSummary": "{{planName}} is free until {{date}}. Then {{amount}} will be charged automatically every {{period}}.",
+        "subscriptionTrialCancelled": "Your free trial ends {{date}} and will not renew. You will not be charged.",
+        "subscriptionCancellationScheduled": "Your Pro access continues until {{date}} and will not renew.",
+        "subscriptionNextCharge": "Next charge: {{amount}} on {{date}}.",
         "subscriptionPlansAndPayments": "Plans and payments",
         "subscriptionPlansAndPaymentsDescription": "Compare the available plans and change yours.",
         "subscriptionViewPlans": "View plans",
@@ -312,12 +324,25 @@
             "ALL": "All",
             "EXPENSE": "Expenses",
             "INCOME": "Income"
-        }
+        },
+        "subscriptionHistoryOrder": "Order",
+        "subscriptionHistoryNewest": "Most recent",
+        "subscriptionHistoryOldest": "Oldest",
+        "subscriptionHistoryStatusFilter": "Status",
+        "subscriptionHistoryAllStatuses": "All statuses",
+        "subscriptionHistoryPlanFilter": "Plan",
+        "subscriptionHistoryAllPlans": "All Pro plans",
+        "subscriptionHistoryMonthly": "Pro monthly",
+        "subscriptionHistoryYearly": "Pro yearly",
+        "subscriptionHistoryNoResults": "No Pro subscriptions match these filters."
     },
     "subscription": {
         "status": {
             "PENDING_ACTIVATION": "Pending activation",
             "ACTIVE": "Active",
+            "TRIAL": "Free trial",
+            "PRO": "BFlow Pro",
+            "CANCEL_SCHEDULED": "Cancellation scheduled",
             "EXPIRED": "Expired",
             "CANCELED": "Canceled",
             "PAST_DUE": "Payment overdue"
@@ -329,7 +354,29 @@
         "cancelError": "Could not cancel the subscription",
         "cancelModalTitle": "Cancel subscription",
         "cancelModalDescription": "Do you want to cancel your {{planName}} subscription?",
-        "cancelModalHint": "This action will be sent immediately to cancel your current subscription."
+        "cancelModalHint": "This action will be sent immediately to cancel your current subscription.",
+        "cancelModalPolarTrialHint": "Your trial will remain active until it ends, and Polar will not charge you after cancellation.",
+        "cancelModalPolarHint": "Your BFlow Pro access will remain active until the current period ends. Polar will not renew or charge you again.",
+        "cancelScheduledSuccess": "Cancellation scheduled. Your access remains active until the end of the current period.",
+        "interval": {
+            "MONTHLY": "month",
+            "YEARLY": "year",
+            "every": "every"
+        },
+        "trialSuccessTitle": "Your BFlow Pro trial is active",
+        "trialSuccessDescription": "You have Pro access until {{date}}. Then {{amount}} will be charged every {{period}} unless you cancel.",
+        "activeSuccessTitle": "Your BFlow Pro plan is active",
+        "activeSuccessDescription": "You can now use all BFlow Pro features.",
+        "confirmingTitle": "Confirming your subscription…",
+        "confirmingDescription": "This usually takes a few seconds.",
+        "processingTitle": "Your subscription is processing",
+        "processingDescription": "We will update your plan as soon as Polar confirms the event.",
+        "lookupErrorTitle": "We could not check your subscription",
+        "lookupErrorDescription": "You can check it again from your account.",
+        "viewSubscription": "View my subscription",
+        "confirmedEyebrow": "Subscription confirmed",
+        "confirmingEyebrow": "Updating your account",
+        "paymentConfirmed": "Payment confirmed by Polar"
     },
     "budgets": {
         "createLoading": "Creating budget...",
@@ -470,6 +517,7 @@
         "name": "Wallet name",
         "nameExample": "E.g. Personal savings",
         "description": "Description",
+        "createDescriptionOptional": "Description (optional)",
         "descriptionPlaceholder": "Description",
         "initialBalance": "Initial balance",
         "settings": "Settings",
@@ -627,7 +675,14 @@
         "searchResults": "No results",
         "searchHint": "Try another search term",
         "source": "Source",
-        "transactionSource": { "manual": "Manual", "quick": "Quick", "recurring": "Automatic", "gmail": "Gmail", "receipt": "Receipt", "import": "Imported" },
+        "transactionSource": {
+            "manual": "Manual",
+            "quick": "Quick",
+            "recurring": "Automatic",
+            "gmail": "Gmail",
+            "receipt": "Receipt",
+            "import": "Imported"
+        },
         "recurring": "Automatic charges",
         "recurringFilters": "Filters",
         "recurringType": "Type",
@@ -1617,7 +1672,12 @@
             "title": "Your finances, on autopilot",
             "description": "Connect Gmail, Excel, Claude or ChatGPT and leave manual work behind.",
             "visualLabel": "Tools that connect to BFlow",
-            "items": { "gmail": "Gmail", "excel": "Excel", "claude": "Claude", "chatgpt": "ChatGPT" }
+            "items": {
+                "gmail": "Gmail",
+                "excel": "Excel",
+                "claude": "Claude",
+                "chatgpt": "ChatGPT"
+            }
         },
         "faqTitle": "Before you begin",
         "faqDescription": "Practical details about how BFlow works. If you need help with your situation, send us a message.",
@@ -1809,8 +1869,8 @@
         "restoreAccount": "Restore my account",
         "restoringAccount": "Restoring...",
         "restoreAccountSuccess": "Your account has been restored",
-        "restoreAccountError": "Could not restore the account"
-        ,"errors": {
+        "restoreAccountError": "Could not restore the account",
+        "errors": {
             "unexpected": "An unexpected error occurred.",
             "emailAlreadyRegistered": "This email address is already registered. Please sign in.",
             "passwordPolicy": "The password does not meet the security policy.",

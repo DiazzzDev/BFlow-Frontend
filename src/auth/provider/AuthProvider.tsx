@@ -12,8 +12,16 @@ export const AuthProvider = ({ children }: Props) => {
 
         void bootstrapAuth({ signal: controller.signal });
 
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === "bflow.oidc.tokens") {
+                void bootstrapAuth();
+            }
+        };
+        window.addEventListener("storage", onStorage);
+
         return () => {
             controller.abort();
+            window.removeEventListener("storage", onStorage);
         };
     }, []);
 

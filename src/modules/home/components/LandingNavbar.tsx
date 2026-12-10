@@ -16,6 +16,22 @@ import { UserAvatar } from "@/modules/app/components/UserAvatar";
 const REPOSITORY_URL = "https://github.com/DiazzzDev/BFlow-Financial-Engine";
 const REPOSITORY_API_URL =
   "https://api.github.com/repos/DiazzzDev/BFlow-Financial-Engine";
+let repositoryStarsRequest: Promise<number | null> | null = null;
+
+const getRepositoryStars = () => {
+  repositoryStarsRequest ??= fetch(REPOSITORY_API_URL)
+    .then(async (response) => {
+      if (!response.ok) {return null;}
+      const data = (await response.json()) as { stargazers_count?: unknown };
+      return typeof data.stargazers_count === "number"
+        ? data.stargazers_count
+        : null;
+    })
+    .catch(() => null);
+
+  return repositoryStarsRequest;
+};
+
 const formatStars = new Intl.NumberFormat("en", {
   notation: "compact",
   maximumFractionDigits: 1,
@@ -25,19 +41,16 @@ const GitHubStarsLink = ({ mobile = false }: { mobile?: boolean }) => {
   const [stars, setStars] = useState<number | null>(29);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch(REPOSITORY_API_URL, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {return null;}
-        const data = (await response.json()) as { stargazers_count?: unknown };
-        return typeof data.stargazers_count === "number"
-          ? data.stargazers_count
-          : null;
-      })
-      .then(setStars)
-      .catch(() => {});
+    let isMounted = true;
+    void getRepositoryStars().then((nextStars) => {
+      if (isMounted) {
+        setStars(nextStars);
+      }
+    });
 
-    return () => controller.abort();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const label =
