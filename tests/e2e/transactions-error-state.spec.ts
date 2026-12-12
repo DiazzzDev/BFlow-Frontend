@@ -11,8 +11,8 @@ test('verifies that the prior generated transaction is absent without reading un
 
 	const verification = await page.evaluate(async ({ path, apiBase }) => {
 		const walletId = path.split('/').pop()!
-		const stored = localStorage.getItem('bflow.oidc.tokens')
-		const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+		const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+		const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 		if (!accessToken) { return { status: 0, recordRemains: true, error: 'Missing app session' } }
 		const response = await fetch(`${apiBase}/api/v1/wallets/${encodeURIComponent(walletId)}/transactions?query=${encodeURIComponent('E2E transaction mxki1vkm-2vyb48')}&page=0&size=10`, {
 			headers: { Authorization: `Bearer ${accessToken}` },

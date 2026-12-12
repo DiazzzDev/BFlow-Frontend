@@ -129,8 +129,8 @@ test('creates, updates, reloads, and deletes only its generated budget', async (
 	} finally {
 		if (budgetId && !deleted && !page.isClosed()) {
 			const cleanup = await page.evaluate(async ({ id, apiBase }) => {
-				const stored = localStorage.getItem('bflow.oidc.tokens')
-				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+				const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+				const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 				if (!apiBase || !accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const listUrl = `${apiBase}/api/v1/budgets?page=0&size=100`

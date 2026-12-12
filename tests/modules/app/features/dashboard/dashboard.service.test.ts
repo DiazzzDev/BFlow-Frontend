@@ -36,7 +36,7 @@ describe("dashboard service requests", () => {
         await getRecentActivity({ type: "EXPENSE", query: "  coffee  ", limit: 80 });
 
         const [url, options] = apiRequestMock.mock.calls[0];
-        const query = new URL(url).searchParams;
+        const query = new URL(url, "http://localhost:5173").searchParams;
         expect(url).toContain("/api/v1/dashboard/recent-activity?");
         expect(query.get("type")).toBe("EXPENSE");
         expect(query.get("query")).toBe("coffee");

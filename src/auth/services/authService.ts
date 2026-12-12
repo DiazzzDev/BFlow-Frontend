@@ -1,5 +1,5 @@
 import { cognitoRequest } from "@/auth/cognito/client";
-import { beginAuthorization, beginHostedPage, beginLogout, getCognitoTokens, getIdTokenClaims, isFederatedIdentity as isFederatedCognitoUser, storeCognitoTokens, type CognitoTokens } from "@/auth/cognito/oidc";
+import { beginAuthorization, beginHostedPage, beginLogout, establishServerSession, getCognitoTokens, getIdTokenClaims, isFederatedIdentity as isFederatedCognitoUser, revokeServerSession, type CognitoTokens } from "@/auth/cognito/oidc";
 import { assertEmailActionAllowed } from "@/auth/utils/emailActionRateLimit";
 import { markPendingLoginMethod } from "@/auth/utils/lastUsedLoginMethod";
 import { config } from "@/config/config";
@@ -23,10 +23,10 @@ type CognitoSignInResponse = {
     Session?: string;
 };
 export type CognitoSignInOutcome =
-    | { kind: "authenticated"; tokens: CognitoTokens }
+    | { kind: "authenticated"; tokens: Pick<CognitoTokens, "accessToken" | "idToken"> }
     | { kind: "challenge"; challengeName: string; session: string };
 
-const getSignInOutcome = (response: CognitoSignInResponse): CognitoSignInOutcome => {
+const getSignInOutcome = async (response: CognitoSignInResponse): Promise<CognitoSignInOutcome> => {
     const authentication = response.AuthenticationResult;
     if (authentication?.AccessToken && authentication.IdToken) {
         const tokens = {
@@ -34,8 +34,8 @@ const getSignInOutcome = (response: CognitoSignInResponse): CognitoSignInOutcome
             idToken: authentication.IdToken,
             ...(authentication.RefreshToken ? { refreshToken: authentication.RefreshToken } : {}),
         };
-        storeCognitoTokens(tokens);
-        return { kind: "authenticated", tokens };
+        const sessionTokens = await establishServerSession(tokens);
+        return { kind: "authenticated", tokens: { accessToken: sessionTokens.accessToken, idToken: sessionTokens.idToken } };
     }
 
     if (response.ChallengeName && response.Session) {
@@ -53,9 +53,9 @@ const getStringClaim = (claims: Record<string, unknown> | null, name: string) =>
     return typeof claim === "string" ? claim : "";
 };
 export const authService = {
-    logout(): Promise<void> {
+    async logout(): Promise<void> {
+        await revokeServerSession();
         beginLogout();
-        return Promise.resolve();
     },
     async getSession(): Promise<AuthSession> {
         const tokens = await getCognitoTokens();

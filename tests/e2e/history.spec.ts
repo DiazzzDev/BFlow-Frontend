@@ -54,8 +54,8 @@ test.describe('transaction history', () => {
 			expect(await auditPageUX(page), 'transaction details modal axe audit').toEqual([])
 
 			const cleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-				const stored = localStorage.getItem('bflow.oidc.tokens')
-				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+				const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+				const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
@@ -75,8 +75,8 @@ test.describe('transaction history', () => {
 		} finally {
 			if (createdId && !deleted && !page.isClosed()) {
 				const cleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-					const stored = localStorage.getItem('bflow.oidc.tokens')
-					const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+					const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+					const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 					if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 					const headers = { Authorization: `Bearer ${accessToken}` }
 					const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })

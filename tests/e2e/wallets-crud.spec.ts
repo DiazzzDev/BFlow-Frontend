@@ -103,8 +103,8 @@ test("creates, edits, reloads, and removes only its own empty test wallet", asyn
 		if (createdWalletId && !walletDeleted) {
 			const apiBaseUrl = (process.env.VITE_API_URL ?? "").replace(/\/$/, "");
 			const cleanupStatus = await page.evaluate(async ({ apiBaseUrl: cleanupApiBaseUrl, walletId }) => {
-				const tokenState = localStorage.getItem("bflow.oidc.tokens");
-				const accessToken = tokenState ? (JSON.parse(tokenState) as { accessToken?: string }).accessToken : undefined;
+				const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+				const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined;
 				if (!cleanupApiBaseUrl || !accessToken) { return null; }
 				const response = await fetch(`${cleanupApiBaseUrl}/api/v1/wallets/${encodeURIComponent(walletId)}`, {
 					method: "DELETE",

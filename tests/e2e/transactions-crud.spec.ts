@@ -99,8 +99,8 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		expect(duplicateId, 'the API returns the duplicate ID needed for safe cleanup').toBeTruthy()
 		await expect(page.locator('article').filter({ hasText: editedTitle })).toHaveCount(2)
 		const duplicateCleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-			const stored = localStorage.getItem('bflow.oidc.tokens')
-			const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+			const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+			const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 			if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, duplicateRemains: true, originalRemains: false } }
 			const headers = { Authorization: `Bearer ${accessToken}` }
 			const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
@@ -137,8 +137,8 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		await expect(page.locator('main h1')).toBeVisible()
 		await expect(page.locator('article').filter({ hasText: editedTitle })).toHaveCount(0)
 		const deletionCheck = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-			const stored = localStorage.getItem('bflow.oidc.tokens')
-			const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+			const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+			const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 			if (!accessToken) { return { status: 0, recordRemains: true } }
 			const response = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, {
 				headers: { Authorization: `Bearer ${accessToken}` },
@@ -154,8 +154,8 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 	} finally {
 		if (duplicateId && !duplicateDeleted && !page.isClosed()) {
 			const cleanupResult = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-				const stored = localStorage.getItem('bflow.oidc.tokens')
-				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+				const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+				const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
@@ -176,8 +176,8 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		}
 		if (createdId && !deleted && !page.isClosed()) {
 			const cleanupResult = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
-				const stored = localStorage.getItem('bflow.oidc.tokens')
-				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
+				const restored = await fetch('/api/v1/auth/session/restore', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+				const accessToken = restored.ok ? (await restored.json() as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, {

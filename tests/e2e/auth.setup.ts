@@ -45,14 +45,19 @@ setup('authenticate test user through Cognito', async ({ page }) => {
 		throw new Error(`Cognito did not return an authenticated session (challenge: ${result.ChallengeName ?? 'no token result'}). Check the test user's MFA/password-auth settings.`)
 	}
 
-	const tokens = {
-		accessToken: authentication.AccessToken,
-		idToken: authentication.IdToken,
-		...(authentication.RefreshToken ? { refreshToken: authentication.RefreshToken } : {}),
+	if (!authentication.RefreshToken) {
+		throw new Error('Cognito did not return a refresh token; authenticated browser tests require a refreshable session.')
 	}
-	await page.addInitScript((sessionTokens) => {
-		window.localStorage.setItem('bflow.oidc.tokens', JSON.stringify(sessionTokens))
-	}, tokens)
+	await page.goto('/')
+	const sessionStatus = await page.evaluate(async (tokens) => {
+		const response = await fetch('/api/v1/auth/session', {
+		method: 'POST', credentials: 'include',
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokens.accessToken}` },
+		body: JSON.stringify({ idToken: tokens.idToken, refreshToken: tokens.refreshToken }),
+		})
+		return response.status
+	}, { accessToken: authentication.AccessToken, idToken: authentication.IdToken, refreshToken: authentication.RefreshToken })
+	expect(sessionStatus).toBe(200)
 	await page.goto('/app/dashboard')
 	await expect(page).toHaveURL(/\/app\/dashboard(?:[/?#]|$)/, { timeout: 30_000 })
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 30_000 })

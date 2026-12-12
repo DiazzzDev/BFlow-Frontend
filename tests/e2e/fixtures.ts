@@ -72,11 +72,11 @@ export const test = base.extend<{ browserDiagnostics: void }>({
 			if (message.type() === 'error') { consoleErrors.push(message.text()) }
 		})
 		page.on('response', (response) => {
-			if (!apiBaseUrl || response.status() < 500) { return }
+			if (response.status() < 500) { return }
 			try {
 				const url = new URL(response.url())
-				const api = new URL(apiBaseUrl)
-				if (url.origin === api.origin && url.pathname.startsWith('/api/')) {
+				const apiOrigin = apiBaseUrl ? new URL(apiBaseUrl).origin : new URL(page.url()).origin
+				if ((url.origin === apiOrigin || url.origin === new URL(page.url()).origin) && url.pathname.startsWith('/api/')) {
 					backendErrors.push(`${response.status()} ${response.request().method()} ${url.pathname}`)
 				}
 			} catch {

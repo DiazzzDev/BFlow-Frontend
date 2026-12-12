@@ -15,12 +15,8 @@ test("email login persists a real session and logout clears it", async ({ page }
 
 	await expect(page).toHaveURL(/\/app\/dashboard(?:[/?#]|$)/, { timeout: 30_000 });
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 30_000 });
-	const tokenState = await page.evaluate(() => {
-		const serialized = localStorage.getItem("bflow.oidc.tokens");
-		return serialized ? JSON.parse(serialized) as { accessToken?: string; idToken?: string } : null;
-	});
-	expect(tokenState?.accessToken).toBeTruthy();
-	expect(tokenState?.idToken).toBeTruthy();
+	const tokenState = await page.evaluate(() => localStorage.getItem("bflow.oidc.tokens"));
+	expect(tokenState).toBeNull();
 
 	await page.reload();
 	await expect(page).toHaveURL(/\/app\/dashboard(?:[/?#]|$)/, { timeout: 30_000 });

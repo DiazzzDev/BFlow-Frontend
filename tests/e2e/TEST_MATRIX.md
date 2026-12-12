@@ -6,6 +6,8 @@ This file is the running checklist for Playwright coverage. Update the scenario 
 **Frontend origin:** `http://localhost:5173` (must match Cognito's configured callback origin)  
 **API target:** `VITE_API_URL` from the local ignored `.env`; currently the deployed Spring API.
 
+The web auth storage implementation has changed to HttpOnly cookies. Authenticated E2E setup and the ID-01 login/reload/logout row are **not verified against the new flow** until the updated Spring backend is deployed.
+
 ## Spec checklist
 
 For feature scenarios use `PASS`, `FAIL`, `PARTIAL`, `BLOCKED`, `NOT IMPLEMENTED`, `NOT APPLICABLE`, or `NOT VERIFIED`. A checkbox only records infrastructure or a specific assertion that has actually passed.
@@ -18,10 +20,10 @@ For feature scenarios use `PASS`, `FAIL`, `PARTIAL`, `BLOCKED`, `NOT IMPLEMENTED
 - [x] Faker-backed transaction create/edit/delete passed on Desktop and iPhone with cleanup verified; budget CRUD passed on iPad with exact-ID cleanup. Wallet CRUD remains blocked by the account's 1/1 wallet quota.
 - [x] `@aws-sdk/client-cognito-identity-provider` installed; setup sends `InitiateAuthCommand`.
 - [x] `dotenv` installed; Playwright loads the local environment.
-- [x] `setup` project authenticated and saved browser `storageState` to ignored `playwright/.auth/user.json`.
-- [x] Frontend session format was inspected; Cognito tokens were injected into the app's `bflow.oidc.tokens` localStorage entry and authenticated dashboard loaded.
+- [ ] `setup` project will authenticate through the backend session endpoint and save HttpOnly cookies to ignored `playwright/.auth/user.json` after backend deployment.
+- [ ] Frontend session format was inspected; setup now establishes an HttpOnly backend session and saves only cookies in Playwright `storageState` (requires the updated backend deployment and a new device run).
 - [x] Setup tries `USER_PASSWORD_AUTH` as specified.
-- [ ] The deployed Cognito app client does not enable `USER_PASSWORD_AUTH`; setup succeeds via the app client's enabled `USER_AUTH` password challenge fallback.
+- [x] The deployed Cognito app client does not enable `USER_PASSWORD_AUTH`; setup succeeds via the app client's enabled `USER_AUTH` password challenge fallback.
 - [x] Desktop Chrome at 1440×900, iPhone 14 Safari at 390×844, and iPad Mini projects depend on `setup` and were run.
 - [x] Diagnostics configured: trace `retain-on-failure`, screenshot `only-on-failure`, video `retain-on-failure`.
 - [x] `webServer` starts `bun run dev` on port 5173 when needed and reuses an existing server outside CI.
@@ -164,7 +166,7 @@ The device project results above exclude the separate Cognito setup test. Setup 
 
 | ID | Route / user action | Expected result | Observed result | Persistence checked | Desktop | Mobile | Tablet | State | Evidence / notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ID-01 | `/auth/login`: sign in with the dedicated test account, reload, then sign out | Cognito session and profile load, survive reload, then tokens and app session clear after Hosted UI logout | Full operation passed on Desktop, iPhone and iPad Mini. | Yes: local token storage before/after reload and after logout; dashboard profile visible | PASS | PASS | PASS | PASS | `tests/e2e/identity-session.spec.ts`; setup and actual login/logout on all three devices |
+| ID-01 | `/auth/login`: sign in with the dedicated test account, reload, then sign out | Cognito session and profile load, survive reload, then server cookies and app session clear after Hosted UI logout | Previous localStorage flow passed; current HttpOnly flow is pending backend deployment and rerun. | Not verified for the current cookie flow | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED | `tests/e2e/identity-session.spec.ts`; pending updated backend and all three devices |
 | ID-02 | `/auth/login`: submit malformed email | Inline validation; no request to Cognito | Passed on Desktop, iPhone and iPad Mini after disabling native constraint blocking on the form | N/A | PASS | PASS | PASS | PASS | `tests/e2e/identity-session.spec.ts`; regression fix in `LoginForm.tsx` |
 | ID-03 | `/auth/register`: malformed email with otherwise valid fields | Inline validation; no account creation request | Passed on Desktop, iPhone and iPad Mini; responsive route plus axe passed on iPhone and iPad | N/A | PASS | PASS | PASS | PASS | `tests/e2e/identity-session.spec.ts`; `responsive-pages.spec.ts`; register form now uses Zod validation consistently |
 | ID-04 | `/auth/forgot-password`: malformed email | Inline validation; no reset email request | Passed on Desktop, iPhone and iPad Mini | N/A | PASS | PASS | PASS | PASS | `tests/e2e/identity-session.spec.ts`; forgot-password form now uses Zod validation consistently |
