@@ -1,5 +1,5 @@
 import { motion, useReducedMotion, type HTMLMotionProps } from "framer-motion";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 const isDocumentReload = typeof window !== "undefined"
     && window.performance.getEntriesByType("navigation").some(
@@ -94,7 +94,7 @@ export const RolldownNumber = ({
 }: RolldownNumberProps) => {
     const prefersReducedMotion = useReducedMotion() ?? false;
     const shouldRoll = rollDistance !== undefined;
-    const [shouldAnimateOnLoad] = useState(() => animateOnMount && isDocumentReload);
+    const shouldAnimateOnLoad = useMemo(() => animateOnMount && isDocumentReload, [animateOnMount]);
     const [startValue, setStartValue] = useState(shouldRoll && shouldAnimateOnLoad ? 0 : value);
     const startsMoving = shouldRoll && shouldAnimateOnLoad && value !== 0 && !prefersReducedMotion && duration > 0;
     const [isMoving, setIsMoving] = useState(startsMoving);

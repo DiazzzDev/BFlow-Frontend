@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 
 export type StarBorderTheme = 'dark' | 'light';
 
@@ -103,7 +103,7 @@ let colorContext: CanvasRenderingContext2D | null = null;
 
 const toRgb = (color: string): Rgb => {
   colorContext = colorContext ?? document.createElement('canvas').getContext('2d');
-  if (!colorContext) return WHITE;
+  if (!colorContext) {return WHITE;}
   colorContext.fillStyle = '#000000';
   colorContext.fillStyle = color;
   const value = String(colorContext.fillStyle);
@@ -178,7 +178,7 @@ const project = (shape: Shape, px: number, py: number) => {
         y = segment.y + segment.dy * s;
       } else {
         let angle = wrap(Math.atan2(py - segment.y, px - segment.x) - segment.angle, TAU);
-        if (angle > Math.PI / 2) angle = angle > Math.PI * 1.25 ? 0 : Math.PI / 2;
+        if (angle > Math.PI / 2) {angle = angle > Math.PI * 1.25 ? 0 : Math.PI / 2;}
         s = angle * shape.r;
         x = segment.x + Math.cos(segment.angle + angle) * shape.r;
         y = segment.y + Math.sin(segment.angle + angle) * shape.r;
@@ -222,9 +222,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
-  const palette = THEMES[theme] ?? THEMES.dark;
+  const palette = THEMES[theme];
   const light = color ?? palette.light;
-  const settings: Settings = {
+  const settings: Settings = useMemo(() => ({
     light: theme === 'light',
     color: light,
     trailColor: trailColor ?? light,
@@ -238,17 +238,20 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     direction: direction === 'counterclockwise' ? -1 : 1,
     hover: HOVERS.includes(hover) ? hover : 'lap',
     clickPulse
-  };
+  }), [theme, light, trailColor, duration, thickness, radius, trailLength, stars, glow, sparkle, direction, hover, clickPulse]);
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!root || !canvas || !ctx) return undefined;
+    if (!root || !canvas) {return undefined;}
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {return undefined;}
 
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const point: Point = { x: 0, y: 0, nx: 0, ny: -1 };
     const state = {
       width: 0,
@@ -304,9 +307,9 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         s.radius - s.thickness / 2
       );
 
-    const stroke = (x1: number, y1: number, x2: number, y2: number, width: number, style: string | CanvasGradient) => {
+    const stroke = (x1: number, y1: number, x2: number, y2: number, width: number, strokeStyle: string | CanvasGradient) => {
       ctx.lineWidth = width;
-      ctx.strokeStyle = style;
+      ctx.strokeStyle = strokeStyle;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
@@ -322,7 +325,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       intensity: number,
       tip = true
     ) => {
-      if (length < 0.5 || intensity <= 0) return;
+      if (length < 0.5 || intensity <= 0) {return;}
       const steps = clamp(Math.ceil(length / 2), 2, 90);
       pointAt(shape, head, point);
       let px = point.x;
@@ -332,7 +335,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         const u = 1 - (i - 0.5) / steps;
         const fade = u * u * intensity;
         let tone = mix(colors.tail, colors.head, u);
-        if (!s.light) tone = mix(tone, WHITE, u ** 6 * 0.65);
+        if (!s.light) {tone = mix(tone, WHITE, u ** 6 * 0.65);}
         ctx.lineCap = tip && i === 1 ? 'round' : 'butt';
         stroke(px, py, point.x, point.y, 2 + 6 * s.glow, rgba(tone, fade * (s.light ? 0.1 : 0.2) * s.glow));
         stroke(px, py, point.x, point.y, s.thickness, rgba(tone, fade));
@@ -342,7 +345,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     };
 
     const drawHead = (s: Settings, x: number, y: number, intensity: number, twinkle: number) => {
-      if (intensity <= 0) return;
+      if (intensity <= 0) {return;}
       const tone = colors.head;
       const reach = (12 + 40 * s.glow) * (s.light ? 0.6 : 1);
       const bloom = ctx.createRadialGradient(x, y, 0, x, y, reach);
@@ -353,7 +356,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       bloom.addColorStop(1, rgba(tone, 0));
       ctx.fillStyle = bloom;
       ctx.fillRect(x - reach, y - reach, reach * 2, reach * 2);
-      if (!s.sparkle) return;
+      if (!s.sparkle) {return;}
 
       const size = (1 + s.thickness * 0.6) * (s.light ? 0.85 : 1);
       const core = ctx.createRadialGradient(x, y, 0, x, y, size * 2.2);
@@ -381,7 +384,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     };
 
     const spawnDust = (x: number, y: number, nx: number, ny: number, speed: number) => {
-      if (dust.length > 48) return;
+      if (dust.length > 48) {return;}
       const push = 3 + Math.random() * 10;
       const drift = (Math.random() - 0.5) * 8;
       dust.push({
@@ -400,13 +403,13 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       const s = state.boost > 0.001 ? { ...base, glow: Math.min(1.5, base.glow + 0.4 * state.boost) } : base;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (state.width < 2 || state.height < 2) return;
+      if (state.width < 2 || state.height < 2) {return;}
       const offset = (BLEED + s.thickness / 2) * state.dpr;
       ctx.setTransform(state.dpr, 0, 0, state.dpr, offset, offset);
       ctx.globalCompositeOperation = s.light ? 'source-over' : 'lighter';
       ctx.lineCap = 'butt';
 
-      const total = shape.total;
+      const {total} = shape;
       const spacing = total / s.stars;
       const speed = Math.abs(state.motion);
       const sign = state.motion >= 0 ? 1 : -1;
@@ -430,13 +433,13 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       }
 
       const still = clamp(1 - speed / Math.max(1, (total / s.duration) * 0.6), 0, 1) * Math.min(1, intensity);
-      const rest = (10 + 14 * s.glow + s.thickness * 2) * still;
+      const restDistance = (10 + 14 * s.glow + s.thickness * 2) * still;
       for (let i = 0; i < s.stars; i++) {
         const head = state.phase + i * spacing;
         drawTrail(s, shape, head, length, sign, Math.min(1, intensity));
         if (still > 0.01) {
-          drawTrail(s, shape, head, rest, 1, still, false);
-          drawTrail(s, shape, head, rest, -1, still, false);
+          drawTrail(s, shape, head, restDistance, 1, still, false);
+          drawTrail(s, shape, head, restDistance, -1, still, false);
         }
       }
 
@@ -463,7 +466,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         const left = 1 - mote.age / mote.life;
         const shimmer = 0.45 + 0.55 * Math.sin(state.time * 20 + mote.seed);
         const alpha = left * shimmer * state.reveal * (s.light ? 0.35 : 0.9);
-        if (alpha <= 0.01) return;
+        if (alpha <= 0.01) {return;}
         ctx.fillStyle = rgba(s.light ? colors.head : mix(colors.tail, WHITE, 0.6), alpha);
         ctx.beginPath();
         ctx.arc(mote.x, mote.y, mote.size * (0.6 + 0.4 * left), 0, TAU);
@@ -477,7 +480,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         resizePending = false;
         applyMeasure();
       }
-      if (!alive) return;
+      if (!alive) {return;}
       const s = settingsRef.current;
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
@@ -491,7 +494,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       }
 
       const shape = shapeFor(s);
-      const total = shape.total;
+      const {total} = shape;
       const spacing = total / s.stars;
       const engaged = state.hovered || state.focused;
       const cruise = reduce ? 0 : (s.direction * total) / s.duration;
@@ -508,7 +511,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         const before = ease(Math.min(1, state.lap / LAP));
         state.lap += dt;
         extra = (ease(Math.min(1, state.lap / LAP)) - before) * total * s.direction;
-        if (state.lap >= LAP) state.lap = -1;
+        if (state.lap >= LAP) {state.lap = -1;}
       }
       state.motion = state.velocity + extra / dt;
       state.phase = wrap(state.phase + state.velocity * dt + extra, total);
@@ -529,11 +532,11 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         mote.y += mote.vy * dt;
         mote.vx *= Math.exp(-dt * 2.2);
         mote.vy *= Math.exp(-dt * 2.2);
-        if (mote.age >= mote.life) dust.splice(i, 1);
+        if (mote.age >= mote.life) {dust.splice(i, 1);}
       }
       for (let i = pulses.length - 1; i >= 0; i--) {
         pulses[i].age += dt;
-        if (pulses[i].age >= 0.65) pulses.splice(i, 1);
+        if (pulses[i].age >= 0.65) {pulses.splice(i, 1);}
       }
 
       draw(s, shape);
@@ -546,11 +549,11 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         dust.length > 0;
       const moving = Math.abs(state.motion) > 0.05 || cruise !== 0 || state.lap >= 0;
       const showing = state.reveal > 0.002 || revealTarget > 0;
-      if (state.visible && (settling || (moving && showing) || state.hovered)) raf = requestAnimationFrame(frame);
+      if (state.visible && (settling || (moving && showing) || state.hovered)) {raf = requestAnimationFrame(frame);}
     };
 
     const wake = () => {
-      if (raf || !alive || !state.visible) return;
+      if (raf || !alive || !state.visible) {return;}
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -564,7 +567,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
         state.phase = project(shapeFor(s), state.pointerX - s.thickness / 2, state.pointerY - s.thickness / 2);
         state.velocity = 0;
       }
-      if (s.hover === 'lap' && state.lap < 0 && !reduce) state.lap = 0;
+      if (s.hover === 'lap' && state.lap < 0 && !reduce) {state.lap = 0;}
       wake();
     };
     const onLeave = () => {
@@ -572,24 +575,24 @@ const StarBorder = <T extends React.ElementType = 'button'>({
       wake();
     };
     const pulse = (origin: number) => {
-      if (!settingsRef.current.clickPulse) return;
+      if (!settingsRef.current.clickPulse) {return;}
       pulses.push({ origin, age: 0 });
-      if (pulses.length > 4) pulses.shift();
+      if (pulses.length > 4) {pulses.shift();}
       state.flash = 1;
       wake();
     };
     const onDown = (event: PointerEvent) => {
-      if (event.button !== 0 && event.pointerType === 'mouse') return;
+      if (event.button !== 0 && event.pointerType === 'mouse') {return;}
       const s = settingsRef.current;
       const [x, y] = local(event);
       pulse(project(shapeFor(s), x - s.thickness / 2, y - s.thickness / 2));
     };
     const onClick = (event: MouseEvent) => {
-      if (event.detail === 0) pulse(state.phase);
+      if (event.detail === 0) {pulse(state.phase);}
     };
     const onFocus = () => {
       state.focused = root.matches(':focus-visible');
-      if (state.focused && settingsRef.current.hover === 'lap' && state.lap < 0 && !reduce) state.lap = 0;
+      if (state.focused && settingsRef.current.hover === 'lap' && state.lap < 0 && !reduce) {state.lap = 0;}
       wake();
     };
     const onBlur = () => {
@@ -601,7 +604,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
     resizeObserver.observe(root);
     const visibility = new IntersectionObserver(entries => {
       state.visible = entries.some(entry => entry.isIntersecting);
-      if (state.visible) wake();
+      if (state.visible) {wake();}
     });
     visibility.observe(root);
     root.addEventListener('pointerenter', onEnter);
@@ -643,7 +646,7 @@ const StarBorder = <T extends React.ElementType = 'button'>({
           '--star-border-text': textColor ?? palette.text,
           '--star-border-track': borderColor ?? palette.track,
           ...style
-        } as React.CSSProperties
+        }
       }
       {...(tag === 'button' && (rest as { type?: string }).type === undefined ? { type: 'button' } : null)}
       {...rest}
