@@ -1,0 +1,5 @@
+[allowlist]
+description = "Test matrix documentation may describe credential and authentication behavior without containing credentials."
+paths = [
+  '''(?i)^tests/e2e/TEST_MATRIX\.md$''',
+]
