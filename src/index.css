@@ -104,6 +104,12 @@
     --color-secondary-25: #d9e3ec40;
     --color-secondary-15: #d9e3ec26;
 
+    /* Status colors stay readable on light surfaces (WCAG AA). */
+    --color-warning: #8a4b00;
+    --color-warning-dark: #7c3f00;
+    --color-danger: #b91c1c;
+    --color-danger-dark: #991b1b;
+
     /* --- TEXTO (tema claro: light = tinta principal) --- */
     --color-light: #172235;
     --color-light-75: #172235bf;
@@ -380,9 +386,14 @@
 }
 
 [data-theme="light"] .app-shell {
-    --color-primary: #f97316;
-    --color-primary-dark: #ea580c;
+    --color-primary: #c2410c;
+    --color-primary-dark: #9a3412;
     --color-primary-foreground: #111317;
+    --color-info: #1d4ed8;
+    --color-info-dark: #1e40af;
+    --color-info-75: #1d4ed8bf;
+    --color-info-50: #1d4ed880;
+    --color-info-25: #1d4ed840;
     --color-primary-75: #f97316bf;
     --color-primary-50: #f9731680;
     --color-primary-25: #f9731640;
@@ -431,7 +442,7 @@
 }
 
 [data-theme="light"] .segmented-control-option {
-    color: #6e717a;
+    color: #686b73;
 }
 
 [data-theme="light"] .segmented-control-option:hover,

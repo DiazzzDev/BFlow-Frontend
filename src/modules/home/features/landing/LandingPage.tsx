@@ -8,7 +8,7 @@ import { LandingCta } from "./components/cta/LandingCta";
 
 export const LandingPage = () => {
     return (
-        <div className="relative isolate flex min-h-screen flex-col items-center overflow-hidden bg-surface-hard text-light">
+        <main className="relative isolate flex min-h-screen flex-col items-center overflow-hidden bg-surface-hard text-light">
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(116,101,255,0.08),transparent_44%),linear-gradient(to_bottom,transparent_0%,var(--color-surface-hard)_76%)]" />
             <GitHubFab />
             <LandingHero />
@@ -17,6 +17,6 @@ export const LandingPage = () => {
             <LandingOpenSource />
             <LandingFaq />
             <LandingCta />
-        </div>
+        </main>
     );
 };

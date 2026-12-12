@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useDuplicateTransaction } from "../../../wallets/hooks/useDuplicateTransaction";
 import { TransactionsTable } from "../TransactionsTable";
 
+import { Button } from "@/components/controls/Button";
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
 
 interface WalletTransactionsPanelProps {
@@ -11,6 +12,8 @@ interface WalletTransactionsPanelProps {
     sort?: string;
     transactions: Transaction[];
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     isFetchingNextPage: boolean;
     hasNextPage: boolean;
     fetchNextPage?: () => Promise<unknown>;
@@ -26,6 +29,8 @@ export const WalletTransactionsPanel = ({
     sort = "date,desc",
     transactions,
     isLoading,
+    isError,
+    onRetry,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
@@ -56,9 +61,17 @@ export const WalletTransactionsPanel = ({
 
     return (
         <div className="min-w-0">
+            {isError && transactions.length > 0 && (
+                <div role="alert" className="mb-3 flex flex-col gap-3 rounded-xl border border-danger/25 bg-danger/5 p-3 text-sm text-light sm:flex-row sm:items-center sm:justify-between">
+                    <p>{t("common.loadError")}</p>
+                    <Button type="button" variant="outline" text={t("common.retry")} onClick={onRetry} className="w-full sm:w-auto" />
+                </div>
+            )}
             <TransactionsTable
                 transactions={transactions}
                 isLoading={isLoading}
+                isError={isError}
+                onRetry={onRetry}
                 isLoadingMore={isFetchingNextPage}
                 query={query}
                 sort={sort}

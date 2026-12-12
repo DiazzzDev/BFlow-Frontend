@@ -38,6 +38,7 @@ interface LoginFormProps {
         responseValue: string;
     }) => Promise<EmailLoginResult>;
     isLoading: boolean;
+    initialChallenge?: LoginChallenge;
 }
 
 type LoginStep = "email" | "password" | "challenge";
@@ -49,10 +50,10 @@ const supportedChallenges = new Set([
     "NEW_PASSWORD_REQUIRED",
 ]);
 
-export const LoginForm = ({ onSubmitLogin, onSubmitChallenge, isLoading }: LoginFormProps) => {
+export const LoginForm = ({ onSubmitLogin, onSubmitChallenge, isLoading, initialChallenge }: LoginFormProps) => {
     const { t } = useTranslation();
-    const [step, setStep] = useState<LoginStep>("email");
-    const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
+    const [step, setStep] = useState<LoginStep>(initialChallenge ? "challenge" : "email");
+    const [challenge, setChallenge] = useState<LoginChallenge | null>(initialChallenge ?? null);
     const loginSchema = z.object({
         email: z
             .string()
@@ -159,6 +160,7 @@ export const LoginForm = ({ onSubmitLogin, onSubmitChallenge, isLoading }: Login
 
     return (
         <form
+            noValidate
             onSubmit={(event) => {
                 void handleSubmit(onInternalSubmit)(event);
             }}

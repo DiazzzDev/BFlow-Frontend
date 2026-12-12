@@ -173,6 +173,10 @@ const InviteWalletMemberModalContent = ({
                             setQuery={(value) => {
                                 setCollaboratorQuery(value);
                                 field.onChange(value);
+                                setValue("invitedEmail", value, {
+                                    shouldDirty: true,
+                                    shouldValidate: true,
+                                });
                             }}
                             data={collaborators}
                             getKey={(collaborator) => collaborator.id}

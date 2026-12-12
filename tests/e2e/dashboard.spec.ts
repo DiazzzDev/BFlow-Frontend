@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
-import { hasCredentials, loginForE2E } from "./authenticated";
+import { hasCredentials } from "./authenticated";
 
 test.describe("dashboard", () => {
-    test.skip(!hasCredentials, "Set PLAYWRIGHT_E2E_EMAIL and PLAYWRIGHT_E2E_PASSWORD to run authenticated E2E tests.");
+	test.skip(!hasCredentials, "Set TEST_USER_EMAIL, TEST_USER_PASSWORD, VITE_COGNITO_CLIENT_ID, and VITE_COGNITO_REGION to run authenticated E2E tests.");
 
     test.beforeEach(async ({ page }) => {
-        await loginForE2E(page);
+		await page.goto("/app/dashboard");
     });
 
     test("shows dashboard cards and filters recent activity without another detail request", async ({ page }) => {

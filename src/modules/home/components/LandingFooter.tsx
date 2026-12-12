@@ -61,9 +61,9 @@ export const LandingFooter = () => {
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold mb-4">
+            <h2 className="text-sm font-semibold mb-4">
               {t("home.footerAbout")}
-            </h4>
+            </h2>
             <div className="flex flex-col gap-3">
               <button
                 type="button"
@@ -89,9 +89,9 @@ export const LandingFooter = () => {
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold mb-4">
+            <h2 className="text-sm font-semibold mb-4">
               {t("home.footerPlans")}
-            </h4>
+            </h2>
             <div className="flex flex-col gap-3">
               <button
                 type="button"
@@ -118,9 +118,9 @@ export const LandingFooter = () => {
           </div>
 
           <div>
-            <h4 className="text-sm font-semibold mb-4">
+            <h2 className="text-sm font-semibold mb-4">
               {t("home.footerLegal")}
-            </h4>
+            </h2>
             <div className="flex flex-col gap-3">
               <Link
                 to="/terms"

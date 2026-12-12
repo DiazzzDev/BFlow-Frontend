@@ -86,7 +86,7 @@ export const WalletViewSidebar = ({
                 ) : (
                     <dl className="flex flex-col gap-4">
                         <InfoRow label={t("walletView.spentThisMonth")} value={expensesThisMonth == null ? "—" : formatCurrency(expensesThisMonth, currency)} />
-                        <InfoRow label={t("walletView.lastActivity")} value={formatterDynamicDate(lastActivity) || "—"} />
+                        <InfoRow label={t("walletView.lastActivity")} value={!lastActivity || lastActivity === "—" ? "—" : formatterDynamicDate(lastActivity) || "—"} />
                         <HighestExpenseRow title={highestExpense} amount={highestExpenseAmount} currency={currency} />
                         <InfoRow label={t("walletView.transactions")} value={String(transactionsCount)} />
                     </dl>

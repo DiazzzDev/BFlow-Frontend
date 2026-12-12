@@ -19,6 +19,8 @@ import { SearchInput } from "@/components/controls/SearchInput";
 
 interface RecentActivityCardProps {
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     activities: RecentActivityItem[];
     onViewAll?: () => void;
     activityType: RecentActivityType;
@@ -29,6 +31,8 @@ interface RecentActivityCardProps {
 
 export const RecentActivityCard = ({
     isLoading,
+    isError,
+    onRetry,
     activities,
     onViewAll,
     activityType,
@@ -91,7 +95,20 @@ export const RecentActivityCard = ({
                 />
             </div>
 
-            {!isLoading && activities.length === 0 && hasActivityFilters && (
+            {!isLoading && isError && (
+                <div role="alert">
+                    <CustomEmptyState
+                        title={t("common.loadError")}
+                        description={t("common.connectionHint")}
+                        Icon={Receipt}
+                        buttonText={t("common.retry")}
+                        onButtonClick={onRetry}
+                        className="m-0!"
+                    />
+                </div>
+            )}
+
+            {!isLoading && !isError && activities.length === 0 && hasActivityFilters && (
                 <CustomEmptyState
                     title={t("dashboard.noMatchingActivity")}
                     description={t("dashboard.noMatchingActivityHint")}
@@ -118,7 +135,7 @@ export const RecentActivityCard = ({
                 </ul>
             )}
 
-            {!isLoading && activities.length === 0 && !hasActivityFilters && (
+            {!isLoading && !isError && activities.length === 0 && !hasActivityFilters && (
                 <CustomEmptyState
                     title={t("dashboard.noHistory")}
                     description={t("dashboard.activityHint")}
@@ -127,7 +144,7 @@ export const RecentActivityCard = ({
                 />
             )}
 
-            {!isLoading && activities.length > 0 && (
+            {!isLoading && !isError && activities.length > 0 && (
                 <div className="flex flex-col gap-5">
                     {activityGroups.map((group) => (
                         <section key={group.dayKey}>

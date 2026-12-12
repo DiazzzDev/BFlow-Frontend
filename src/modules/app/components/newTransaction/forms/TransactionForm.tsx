@@ -28,6 +28,7 @@ import {
 import { formatterDecimal } from "@/utils/formatters/formatterDecimal";
 import { setApiValidationErrors } from "@/utils/api";
 import { getApiErrorMessage, getApiMessage } from "@/utils/api/apiMessage";
+import { formatLocalDateInput } from "@/utils/formatters/formatLocalDateInput";
 
 const createTransactionSchema = (t: TFunction) => z
     .object({
@@ -48,7 +49,7 @@ type DatePreset = "today" | "yesterday" | "custom";
 const getDateInputValue = (daysOffset = 0) => {
     const date = new Date();
     date.setDate(date.getDate() + daysOffset);
-    return date.toISOString().slice(0, 10);
+    return formatLocalDateInput(date);
 };
 
 const getDefaultFormValues = (): TransactionFormValues => ({

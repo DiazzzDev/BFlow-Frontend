@@ -53,10 +53,12 @@
     "zustand": "^4.5.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
     "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^20.5.0",
     "@commitlint/config-conventional": "^20.5.0",
     "@eslint/js": "^9.39.4",
+    "@faker-js/faker": "^10.6.0",
     "@playwright/cli": "^0.1.24",
     "@playwright/mcp": "^0.0.85",
     "@playwright/test": "^1.65.1",
@@ -71,6 +73,7 @@
     "@typescript-eslint/parser": "^8.70.0",
     "@vitejs/plugin-react": "^6.0.1",
     "@vitest/coverage-v8": "^5.1.0",
+    "dotenv": "^18.0.10",
     "eslint": "^9.39.4",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",

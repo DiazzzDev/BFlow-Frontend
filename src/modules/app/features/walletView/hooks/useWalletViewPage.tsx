@@ -30,7 +30,12 @@ export const useWalletViewPage = (walletId: string) => {
     // Wallet entity + sidebar stats (/info)
     const { data: walletDetailsResponse, isLoading: isWalletDetailsLoading } =
         useGetWalletDetails(walletId);
-    const { data: walletResponse, isLoading: isWalletLoading } =
+    const {
+        data: walletResponse,
+        isLoading: isWalletLoading,
+        isError: isWalletError,
+        refetch: retryWallet,
+    } =
         useGetWallet(walletId);
 
     const wallet = walletResponse?.data;
@@ -90,13 +95,15 @@ export const useWalletViewPage = (walletId: string) => {
     const walletDetails = walletDetailsResponse?.data;
     const transactionPages = activeList?.data?.pages ?? [];
     const transactions = transactionPages.flatMap((page) => page.data.content);
-    const lastPage = transactionPages.at(-1);
+    const lastPage = transactionPages[transactionPages.length - 1];
     const totalTransactions = lastPage?.data.totalElements ?? 0;
     const isLoadingList = activeList?.isLoading ?? false;
+    const isListError = activeList?.isError ?? false;
     const isFetchingNextPage = activeList?.isFetchingNextPage ?? false;
     const hasNextPage = activeList?.hasNextPage ?? false;
     const fetchNextPage = activeList?.fetchNextPage;
-    const isNotFound = !isWalletLoading && !!walletId && !wallet;
+    const retryList = activeList?.refetch;
+    const isNotFound = !isWalletLoading && !isWalletError && !!walletId && !wallet;
 
     // Persist tab in the URL (`overview` omits the param)
     const setTab = (tab: DetailTab) => {
@@ -122,13 +129,17 @@ export const useWalletViewPage = (walletId: string) => {
         wallet,
         memberCount,
         isWalletLoading,
+        isWalletError,
+        retryWallet,
         isNotFound,
         transactions,
         totalTransactions,
         isLoadingList,
+        isListError,
         isFetchingNextPage,
         hasNextPage,
         fetchNextPage,
+        retryList,
         recurring,
         isLoadingRecurring: recurringQuery.isLoading,
         sidebar: {

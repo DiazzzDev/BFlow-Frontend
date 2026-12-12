@@ -12,6 +12,8 @@ import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 interface HistoryTimelineProps {
     transactions: Transaction[];
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     onViewDetails: (transaction: Transaction) => void;
     onDuplicate: (transaction: Transaction) => void;
     actionsDisabled?: boolean;
@@ -20,6 +22,8 @@ interface HistoryTimelineProps {
 export const HistoryTimeline = ({
     transactions,
     isLoading,
+    isError,
+    onRetry,
     onViewDetails,
     onDuplicate,
     actionsDisabled = false,
@@ -27,6 +31,20 @@ export const HistoryTimeline = ({
     const { t } = useTranslation();
     if (isLoading) {
         return <HistoryTimelineSkeleton />;
+    }
+
+    if (isError) {
+        return (
+            <div role="alert" className="py-8">
+                <CustomEmptyState
+                    Icon={Receipt}
+                    title={t("common.loadError")}
+                    description={t("common.connectionHint")}
+                    buttonText={t("common.retry")}
+                    onButtonClick={onRetry}
+                />
+            </div>
+        );
     }
 
     const dayGroups = groupTransactionsByDay(transactions);

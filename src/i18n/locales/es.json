@@ -16,6 +16,8 @@
         "search": "Buscar...",
         "createOption": "Crear “{{value}}”",
         "noResults": "Sin resultados",
+        "loadError": "No se pudo cargar la información.",
+        "connectionHint": "Revisa tu conexión e inténtalo de nuevo.",
         "operationError": "No se pudo completar la operación."
     },
     "dates": {
@@ -418,6 +420,7 @@
         "validation": {
             "amountRequired": "El monto es obligatorio",
             "amountGreaterThanZero": "El monto debe ser mayor a 0",
+            "amountMinimum": "El monto debe ser al menos {{min}}",
             "startDateRequired": "La fecha es obligatoria",
             "warningMinimum": "La alerta debe ser al menos {{min}}%",
             "warningMaximum": "La alerta debe ser menor a {{max}}%",
@@ -1923,6 +1926,9 @@
         "verifyDigitLabel": "Dígito {{index}} de {{total}}",
         "verifyCodeIncomplete": "Ingresa los 6 dígitos del código",
         "verifySuccess": "¡Cuenta verificada! Ya puedes iniciar sesión.",
+        "verifySignedIn": "¡Cuenta verificada! Ya iniciaste sesión.",
+        "verifyContinueChallenge": "Cuenta verificada. Completa el paso de seguridad para entrar.",
+        "verifyAutoLoginFailed": "La cuenta quedó verificada, pero no pudimos iniciar sesión automáticamente. Inicia sesión para continuar.",
         "verifyError": "No pudimos verificar el código",
         "verifyNoCode": "¿No recibiste el código?",
         "verifyResend": "Reenviar código",
@@ -1978,11 +1984,12 @@
             "invalidEmail": "El formato del correo electrónico no es válido.",
             "invalidData": "Los datos ingresados no coinciden con los requeridos.",
             "invalidVerificationCode": "El código de verificación ingresado es incorrecto.",
-            "expiredVerificationCode": "El código expiró. Solicita uno nuevo.",
+            "expiredVerificationCode": "El código expiró. Solicita uno nuevo; si ya confirmaste tu cuenta, inicia sesión.",
             "tooManyAttempts": "Demasiados intentos. Espera unos minutos antes de reintentar.",
             "userNotFound": "No existe una cuenta asociada a este correo electrónico.",
             "userNotConfirmed": "Tu cuenta aún no está verificada.",
             "invalidCredentials": "Correo o contraseña incorrectos.",
+            "accountAlreadyConfirmed": "Tu cuenta ya está confirmada. Inicia sesión para continuar.",
             "codeDeliveryFailed": "No pudimos entregar el correo. Verifica la dirección ingresada."
         }
     }

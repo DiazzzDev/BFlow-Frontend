@@ -92,7 +92,12 @@ export const HistoryPage = () => {
     const wallets = [...(ownWallets?.data.content ?? []), ...(sharedWallets?.data.content ?? [])];
     const categories = categoriesResponse?.data ?? [];
 
-    const { data: historyResponse, isLoading } = useGetHistory({
+    const {
+        data: historyResponse,
+        isLoading,
+        isError: isHistoryError,
+        refetch: retryHistory,
+    } = useGetHistory({
         query: debouncedQuery,
         type: transactionType,
         dateFrom: dateBounds.dateFrom,
@@ -226,6 +231,8 @@ export const HistoryPage = () => {
                         <HistoryTimeline
                             transactions={transactions}
                             isLoading={isLoading}
+                            isError={isHistoryError}
+                            onRetry={() => { void retryHistory() }}
                             onViewDetails={setViewTransaction}
                             onDuplicate={(transaction) => void duplicateTransaction(transaction)}
                             actionsDisabled={isDuplicating}

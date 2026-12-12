@@ -69,12 +69,16 @@ export const WalletInfoPanel = ({
             <button
                 type="button"
                 aria-label={t("walletView.closeInformation")}
+                aria-hidden={!isMobileOpen}
+                inert={!isMobileOpen}
                 onClick={onCloseMobile}
                 className={`fixed inset-0 z-40 bg-surface-hard/70 transition-opacity @3xl:hidden ${
                     isMobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
                 }`}
             />
             <div
+                aria-hidden={!isMobileOpen}
+                inert={!isMobileOpen}
                 className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out @3xl:hidden ${
                     isMobileOpen ? "translate-x-0" : "translate-x-full"
                 }`}

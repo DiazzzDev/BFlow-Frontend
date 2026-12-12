@@ -77,6 +77,23 @@ export const WalletViewPage = () => {
         );
     }
 
+    if (view.isWalletError && !view.wallet) {
+        return (
+            <AppPage>
+                <div role="alert">
+                    <h1 className="sr-only">{t("nav.wallets")}</h1>
+                    <CustomEmptyState
+                        title={t("common.loadError")}
+                        description={t("common.connectionHint")}
+                        Icon={Receipt}
+                        buttonText={t("common.retry")}
+                        onButtonClick={() => { void view.retryWallet() }}
+                    />
+                </div>
+            </AppPage>
+        );
+    }
+
     return (
         <AppPage className="flex flex-col @3xl:flex-row">
             <section className="@container flex min-h-0 min-w-0 flex-1 flex-col">
@@ -112,7 +129,7 @@ export const WalletViewPage = () => {
                                 {view.activeTab !== "recurring" ? (
                                     <Select
                                         id="walletTransactionSort"
-                                        aria-label={t("walletView.sortTransactions")}
+                                        aria-label={`${t("walletView.sortTransactions")}: ${t(view.sort === "date,desc" ? "walletView.sortNewest" : "walletView.sortOldest")}`}
                                         value={view.sort}
                                         onChange={(event) => view.setSort(event.target.value)}
                                         className="w-full shrink-0 sm:w-52"
@@ -171,6 +188,8 @@ export const WalletViewPage = () => {
                         sort={view.sort}
                         transactions={view.transactions}
                         isLoading={view.isLoadingList}
+                        isError={view.isListError}
+                        onRetry={() => { void view.retryList?.(); }}
                         isFetchingNextPage={view.isFetchingNextPage}
                         hasNextPage={view.hasNextPage}
                         fetchNextPage={view.fetchNextPage}

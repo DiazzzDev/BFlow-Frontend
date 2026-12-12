@@ -42,6 +42,8 @@ export const DashboardPage = () => {
                     <div className="order-2 min-w-0">
                         <BalanceCard
                             isLoading={page.isLoadingBalance}
+                            isError={page.isBalanceError}
+                            onRetry={() => { void page.retryBalance() }}
                             total={page.balanceTotal}
                             currency={page.currency}
                             monthIncome={page.monthIncome}
@@ -51,6 +53,8 @@ export const DashboardPage = () => {
                     <div className="order-4 min-w-0">
                         <RecentActivityCard
                             isLoading={page.isLoadingActivity}
+                            isError={page.isActivityError}
+                            onRetry={() => { void page.retryActivity() }}
                             activities={page.activities}
                             activityType={page.activityType}
                             activityQuery={page.activityQuery}
@@ -65,6 +69,8 @@ export const DashboardPage = () => {
                     <div className="order-3 min-w-0">
                         <BudgetsHealthCard
                             isLoading={page.isLoadingBudgets}
+                            isError={page.isBudgetsError}
+                            onRetry={() => { void page.retryBudgets() }}
                             budgets={page.budgets}
                         />
                     </div>

@@ -334,7 +334,7 @@ export const WalletSettingsPanel = ({
                                         </div>
                                         {editingInitialValue ? (
                                             <div className="flex min-w-0 items-center gap-1">
-                                                <Input aria-label={t("walletView.initial")} autoFocus inputMode="decimal" value={initialValueInput} onChange={(event) => setInitialValueInput(event.target.value)} className="h-9 w-28 text-right" />
+                                                <Input id="wallet-initial-value" placeholder="0.00" aria-label={t("walletView.initial")} autoFocus inputMode="decimal" value={initialValueInput} onChange={(event) => setInitialValueInput(event.target.value)} className="h-9 w-28 text-right" />
                                                 <button type="button" aria-label={t("common.save")} disabled={updateOpeningBalance.isPending} onClick={() => void saveInitialValue()} className="rounded-md p-2 text-info hover:bg-info/10 disabled:opacity-50"><Check className="h-4 w-4" /></button>
                                                 <button type="button" aria-label={t("common.cancel")} onClick={() => setEditingInitialValue(false)} className="rounded-md p-2 text-helper hover:bg-light-5"><X className="h-4 w-4" /></button>
                                             </div>

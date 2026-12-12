@@ -7,10 +7,18 @@ import type { CreateBudgetData, UpdateBudgetData } from "@/modules/app/interface
 const invalidateBudgetQueries = (
     queryClient: ReturnType<typeof useQueryClient>,
     budgetId?: string,
+    refetchBudgetDetail = true,
 ) => {
     void queryClient.invalidateQueries({ queryKey: ["budgets"] });
     if (budgetId) {
-        void queryClient.invalidateQueries({ queryKey: ["budget-detail", budgetId] });
+        if (refetchBudgetDetail) {
+            void queryClient.invalidateQueries({ queryKey: ["budget-detail", budgetId] });
+        } else {
+            void queryClient.invalidateQueries({
+                queryKey: ["budget-detail", budgetId],
+                refetchType: "none",
+            });
+        }
     }
 };
 
@@ -40,7 +48,8 @@ export const useMutateBudgets = () => {
     const removeBudget = useMutation({
         mutationFn: (id: string) => deleteBudget(id),
         onSuccess: (_data, id) => {
-            invalidateBudgetQueries(queryClient, id);
+            // The detail is about to be left; mark its cache stale without requesting a record just deleted.
+            invalidateBudgetQueries(queryClient, id, false);
         },
     });
 

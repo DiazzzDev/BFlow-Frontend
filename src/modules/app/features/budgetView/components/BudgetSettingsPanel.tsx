@@ -35,13 +35,17 @@ import { getApiErrorMessage, getApiMessage } from "@/utils/api/apiMessage";
 const MIN_WARNING = 1;
 const MIN_CRITICAL = 2;
 const MAX_THRESHOLD = 100;
+const MIN_BUDGET_AMOUNT = 1;
 
 const createSettingsSchema = (t: TFunction) => z
     .object({
         amount: z
             .string()
             .min(1, t("budgets.validation.amountRequired"))
-            .refine((value) => Number(value) > 0, t("budgets.validation.amountGreaterThanZero")),
+            .refine(
+                (value) => Number(value) >= MIN_BUDGET_AMOUNT,
+                t("budgets.validation.amountMinimum", { min: MIN_BUDGET_AMOUNT }),
+            ),
         period: z.enum(PERIODICITY_VALUES),
         startDate: z.string().min(1, t("budgets.validation.startDateRequired")),
         thresholdWarning: z
@@ -141,7 +145,12 @@ export const BudgetSettingsPanel = ({
             error: (error) => getApiErrorMessage(error, t("common.operationError")),
         });
 
-        await promise;
+        try {
+            await promise;
+        } catch {
+            // toast.promise reports the localized API error; keep the rejection out of pageerror.
+            return;
+        }
         reset(formData);
     };
 
@@ -159,7 +168,12 @@ export const BudgetSettingsPanel = ({
             error: (error) => getApiErrorMessage(error, t("common.operationError")),
         });
 
-        await promise;
+        try {
+            await promise;
+        } catch {
+            // toast.promise reports the localized API error; keep the rejection out of pageerror.
+            return;
+        }
         setIsDeleteOpen(false);
         void navigate("/app/budgets", { replace: true });
     };

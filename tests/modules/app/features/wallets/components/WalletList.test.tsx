@@ -17,6 +17,8 @@ describe("WalletList", () => {
             <WalletList
                 wallets={[wallet, sharedWallet]}
                 isLoading={false}
+                isError={false}
+                onRetry={() => {}}
                 query=""
                 walletType="MINE"
                 ownerLabel="owner@example.test"
@@ -39,6 +41,8 @@ describe("WalletList", () => {
             <WalletList
                 wallets={[]}
                 isLoading={false}
+                isError={false}
+                onRetry={() => {}}
                 query=""
                 walletType="MINE"
                 ownerLabel="owner@example.test"
@@ -56,6 +60,8 @@ describe("WalletList", () => {
             <WalletList
                 wallets={[]}
                 isLoading={false}
+                isError={false}
+                onRetry={() => {}}
                 query="unknown"
                 walletType="MINE"
                 ownerLabel="owner@example.test"
@@ -66,5 +72,29 @@ describe("WalletList", () => {
 
         expect(screen.getByText("Sin resultados")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Crear billetera" })).toBeNull();
+    });
+
+    it("shows a retry action instead of the empty state when wallet loading fails", async () => {
+        const onRetry = vi.fn();
+        const user = userEvent.setup();
+
+        renderWithAppProviders(
+            <WalletList
+                wallets={[]}
+                isLoading={false}
+                isError
+                onRetry={onRetry}
+                query=""
+                walletType="MINE"
+                ownerLabel="owner@example.test"
+                showCreateButton
+                onCreate={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole("alert")).toHaveTextContent("No se pudo cargar la información.");
+        expect(screen.queryByText("No tienes billeteras aún")).toBeNull();
+        await user.click(screen.getByRole("button", { name: "Reintentar" }));
+        expect(onRetry).toHaveBeenCalledOnce();
     });
 });

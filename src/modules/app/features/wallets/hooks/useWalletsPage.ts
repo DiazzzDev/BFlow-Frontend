@@ -29,7 +29,12 @@ export const useWalletsPage = () => {
     const historyViewportRef = useRef<HTMLDivElement>(null);
 
     // Wallets list, recent history, invitations, and duplicate action
-    const { isLoading: isLoadingWallets, data: walletData } = useGetWallets(
+    const {
+        isLoading: isLoadingWallets,
+        isError: isWalletsError,
+        refetch: retryWallets,
+        data: walletData,
+    } = useGetWallets(
         walletType,
         debouncedQuery,
         apiPage,
@@ -124,6 +129,8 @@ export const useWalletsPage = () => {
         totalPages,
         numberOfElements,
         isLoadingWallets,
+        isWalletsError,
+        retryWallets,
         history,
         historyPageSize,
         historyViewportRef,

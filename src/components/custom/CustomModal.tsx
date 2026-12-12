@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -22,6 +22,8 @@ export const CustomModal = ({
     showHeaderDivider = true,
     surfaceGradient = true,
 }: CustomModalProps) => {
+    const titleId = useId();
+
     useEffect(() => {
         if (!isModalOpen) {
             return;
@@ -48,6 +50,9 @@ export const CustomModal = ({
                     />
 
                     <motion.div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby={titleId}
                         initial={{ opacity: 0, y: "100%" }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: "100%" }}
@@ -56,8 +61,8 @@ export const CustomModal = ({
                     >
                         <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-light-25/20 sm:hidden" />
 
-                        <header className={`mt-3 flex items-center justify-between px-5 pb-4 sm:mt-0 sm:px-6 sm:py-4 ${showHeaderDivider ? "border-b border-light-10" : ""}`}>
-                            <h2 className="pr-4 text-base font-semibold text-light">{title}</h2>
+                        <div className={`mt-3 flex items-center justify-between px-5 pb-4 sm:mt-0 sm:px-6 sm:py-4 ${showHeaderDivider ? "border-b border-light-10" : ""}`}>
+                            <h2 id={titleId} className="pr-4 text-base font-semibold text-light">{title}</h2>
                             <button
                                 type="button"
                                 aria-label="Cerrar modal"
@@ -66,7 +71,7 @@ export const CustomModal = ({
                             >
                                 <X className="h-4 w-4" strokeWidth={2.25} />
                             </button>
-                        </header>
+                        </div>
 
                         <div className="p-5 pb-6 sm:p-6">{children}</div>
                     </motion.div>

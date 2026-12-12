@@ -78,6 +78,8 @@ export const WalletsPage = () => {
                     <WalletList
                         wallets={page.wallets}
                         isLoading={page.isLoadingWallets}
+                        isError={page.isWalletsError}
+                        onRetry={() => { void page.retryWallets() }}
                         query={page.query}
                         walletType={page.walletType}
                         ownerLabel={page.ownerLabel}
@@ -113,6 +115,8 @@ export const WalletsPage = () => {
             <button
                 type="button"
                 aria-label={t("wallets.closeHistory")}
+                aria-hidden={!page.isHistoryOpen}
+                inert={!page.isHistoryOpen}
                 onClick={page.closeHistory}
                 className={`fixed inset-0 z-40 bg-surface-hard/70 transition-opacity lg:hidden ${
                     page.isHistoryOpen
@@ -121,6 +125,8 @@ export const WalletsPage = () => {
                 }`}
             />
             <aside
+                aria-hidden={!page.isHistoryOpen}
+                inert={!page.isHistoryOpen}
                 className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-light-10 bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out lg:hidden ${
                     page.isHistoryOpen ? "translate-x-0" : "translate-x-full"
                 }`}

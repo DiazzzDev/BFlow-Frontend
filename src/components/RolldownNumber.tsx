@@ -42,7 +42,7 @@ const RollingDigit = ({
             aria-hidden="true"
         >
             {!prefersReducedMotion && isMoving ? (
-                <svg key={animationKey} className="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
+                <svg key={`filter-${animationKey}`} className="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
                     <defs>
                         <filter id={filterId} x="-30%" y="-50%" width="160%" height="200%" colorInterpolationFilters="sRGB">
                             <feGaussianBlur in="SourceGraphic" stdDeviation="0 0">
@@ -62,7 +62,7 @@ const RollingDigit = ({
                 </svg>
             ) : null}
             <motion.span
-                key={animationKey}
+                key={`rolling-digit-${animationKey}`}
                 initial={isMoving ? { y: `-${startDigit * 10}%` } : false}
                 animate={{ y: `-${digit * 10}%` }}
                 transition={{

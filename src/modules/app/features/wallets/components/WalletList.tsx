@@ -14,6 +14,8 @@ import { formatWalletDate } from "@/utils/formatters/formatWalletDate";
 interface WalletListProps {
     wallets: WalletModel[];
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     query: string;
     walletType: WalletTypeFilter;
     ownerLabel: string;
@@ -24,6 +26,8 @@ interface WalletListProps {
 export const WalletList = ({
     wallets,
     isLoading,
+    isError,
+    onRetry,
     query,
     walletType,
     ownerLabel,
@@ -38,6 +42,20 @@ export const WalletList = ({
                     <WalletItemSkeleton key={index} />
                 ))}
             </section>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div role="alert" className="py-8">
+                <CustomEmptyState
+                    title={t("common.loadError")}
+                    description={t("common.connectionHint")}
+                    Icon={Wallet}
+                    buttonText={t("common.retry")}
+                    onButtonClick={onRetry}
+                />
+            </div>
         );
     }
 

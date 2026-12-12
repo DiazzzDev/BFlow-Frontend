@@ -30,6 +30,7 @@ import { getApiErrorMessage, getApiMessage } from "@/utils/api/apiMessage";
 const MIN_WARNING = 0;
 const MIN_CRITICAL = 1;
 const MAX_THRESHOLD = 100;
+const MIN_BUDGET_AMOUNT = 1;
 const WARNING_RANGE_CLASSES = "absolute inset-0 w-full cursor-pointer appearance-none bg-transparent [accent-color:var(--color-warning)] pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-[1.1rem] [&::-webkit-slider-thumb]:w-[1.1rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-surface [&::-webkit-slider-thumb]:bg-warning [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_var(--color-warning)] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-[0.85rem] [&::-moz-range-thumb]:w-[0.85rem] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-warning [&::-moz-range-thumb]:shadow-[0_0_0_1px_var(--color-warning)]";
 const CRITICAL_RANGE_CLASSES = "absolute inset-0 w-full cursor-pointer appearance-none bg-transparent [accent-color:var(--color-danger)] pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-[1.1rem] [&::-webkit-slider-thumb]:w-[1.1rem] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-surface [&::-webkit-slider-thumb]:bg-danger [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_var(--color-danger)] [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-[0.85rem] [&::-moz-range-thumb]:w-[0.85rem] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-surface [&::-moz-range-thumb]:bg-danger [&::-moz-range-thumb]:shadow-[0_0_0_1px_var(--color-danger)]";
 
@@ -66,8 +67,8 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                 .string()
                 .min(1, t("budgets.validation.amountRequired"))
                 .refine(
-                    (value) => Number(value) > 0,
-                    t("budgets.validation.amountGreaterThanZero"),
+                    (value) => Number(value) >= MIN_BUDGET_AMOUNT,
+                    t("budgets.validation.amountMinimum", { min: MIN_BUDGET_AMOUNT }),
                 ),
             period: z.enum(PERIODICITY_VALUES),
             startDate: z.string().min(1, t("budgets.validation.startDateRequired")),
@@ -219,7 +220,12 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
             error: (error) => getApiErrorMessage(error, t("common.operationError")),
         });
 
-        await promise;
+        try {
+            await promise;
+        } catch {
+            // toast.promise reports the localized API error; keep the rejection out of pageerror.
+            return;
+        }
         reset({ ...defaultFormValues, startDate: formatTodayDateInputValue() });
         onSuccess?.();
     };

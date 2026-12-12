@@ -3,9 +3,12 @@ import { useTranslation } from "react-i18next";
 import { dashboardCardClass, dashboardLabelClass } from "../utils/dashboardCard";
 
 import { AmountDisplay } from "./AmountDisplay";
+import { Button } from "@/components/controls/Button";
 
 interface BalanceCardProps {
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     total: number;
     currency: string;
     monthIncome: number;
@@ -14,6 +17,8 @@ interface BalanceCardProps {
 
 export const BalanceCard = ({
     isLoading,
+    isError,
+    onRetry,
     total,
     currency,
     monthIncome,
@@ -27,6 +32,13 @@ export const BalanceCard = ({
                 <p className={dashboardLabelClass}>{t("dashboard.currentBalance")}</p>
             </div>
 
+            {isError ? (
+                <div role="alert" className="mt-5 rounded-xl border border-danger/25 bg-danger/5 p-4">
+                    <p className="text-sm font-medium text-light">{t("common.loadError")}</p>
+                    <p className="mt-1 text-xs text-helper">{t("common.connectionHint")}</p>
+                    <Button type="button" text={t("common.retry")} onClick={onRetry} className="mt-3" />
+                </div>
+            ) : <>
             {isLoading ? (
                 <div className="mt-5 h-14 w-56 animate-pulse rounded-lg bg-skeleton" />
             ) : (
@@ -78,6 +90,7 @@ export const BalanceCard = ({
                     )}
                 </div>
             </div>
+            </>}
         </section>
     );
 };

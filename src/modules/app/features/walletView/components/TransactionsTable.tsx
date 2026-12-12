@@ -21,6 +21,8 @@ import { getApiErrorMessage } from "@/utils/api/apiMessage";
 interface TransactionsTableProps {
     transactions: Transaction[];
     isLoading: boolean;
+    isError?: boolean;
+    onRetry?: () => void;
     isLoadingMore?: boolean;
     query: string;
     sort?: string;
@@ -47,7 +49,7 @@ const TransactionActionsMenu = ({
     const { t } = useTranslation();
 
     return (
-        <Menu as="div" className="relative" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+        <Menu as="div" className="relative">
             <MenuButton
                 type="button"
                 disabled={actionsDisabled}
@@ -103,9 +105,11 @@ const TransactionSourceIcon = ({ source }: { source: Transaction["source"] }) =>
     );
 };
 
-const getCategoryLabel = (name: string, t: ReturnType<typeof useTranslation>["t"]) => {
+type StringTranslator = (key: string, options?: { defaultValue?: string }) => string;
+
+const getCategoryLabel = (name: string, translate: StringTranslator) => {
     const key = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-    return t(`walletView.categoryNames.${key}`, { defaultValue: name });
+    return translate(`walletView.categoryNames.${key}`, { defaultValue: name });
 };
 
 const getDayNet = (transactions: Transaction[]) =>
@@ -116,13 +120,13 @@ const getDayNet = (transactions: Transaction[]) =>
     }, 0);
 
 const TransactionRowsSkeleton = () => (
-    <div aria-label="Cargando transacciones" className="py-1">
+    <div role="status" aria-label="Cargando transacciones" aria-live="polite" className="py-1">
         {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="grid min-h-[52px] grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-3 border-b border-light-5 px-2 md:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]">
+            <div key={index} className="grid min-h-[52px] grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-3 border-b border-light-5 px-2 @xl:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]">
                 <SkeletonText className="size-8 rounded-full" />
                 <SkeletonText className="h-4 w-36" />
-                <SkeletonText className="h-4 w-20 md:col-start-4 md:justify-self-end" />
-                <div className="hidden md:block" />
+                <SkeletonText className="col-start-3 h-4 w-20 justify-self-end @xl:col-start-4 @xl:justify-self-end" />
+                <div className="hidden @xl:block" />
             </div>
         ))}
     </div>
@@ -146,11 +150,12 @@ const EditableCategory = ({
     className?: string;
 }) => {
     const { t } = useTranslation();
+    const translate = t as unknown as StringTranslator;
     const options = categories.filter((item) => item.type === transaction.type);
     const isUncategorized = !transaction.categoryId;
 
     return (
-        <Menu as="div" className={`relative min-w-0 md:w-full ${className}`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+        <Menu as="div" className={`relative min-w-0 md:w-full ${className}`}>
             <MenuButton
                 type="button"
                 disabled={isSaving}
@@ -178,8 +183,11 @@ const EditableCategory = ({
                     <MenuItem key={option.id}>
                         {({ focus }) => (
                             <button type="button" onClick={() => onChange(transaction, option.id)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${focus ? "bg-light-5" : ""}`}>
-                                <span className="truncate" style={{ color: option.color }}>{getCategoryLabel(option.name, t)}</span>
-                                {transaction.categoryId === option.id && <Check className="h-4 w-4" style={{ color: option.color }} />}
+                                <span className="flex min-w-0 items-center gap-2">
+                                    <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: option.color }} />
+                                    <span className="truncate text-light">{getCategoryLabel(option.name, translate)}</span>
+                                </span>
+                                {transaction.categoryId === option.id && <Check className="h-4 w-4 text-light" />}
                             </button>
                         )}
                     </MenuItem>
@@ -192,6 +200,8 @@ const EditableCategory = ({
 export const TransactionsTable = ({
     transactions,
     isLoading,
+    isError = false,
+    onRetry,
     isLoadingMore = false,
     query,
     sort = "date,desc",
@@ -203,6 +213,7 @@ export const TransactionsTable = ({
     actionsDisabled = false,
 }: TransactionsTableProps) => {
     const { t } = useTranslation();
+    const translate = t as unknown as StringTranslator;
     const groups = groupTransactionsByDay(transactions, sort.endsWith(",asc") ? "asc" : "desc");
     const { data: categoryResponse } = useGetCategories();
     const categories = categoryResponse?.data ?? [];
@@ -234,6 +245,20 @@ export const TransactionsTable = ({
 
     if (isLoading) return <TransactionRowsSkeleton />;
 
+    if (isError && transactions.length === 0) {
+        return (
+            <div role="alert" className="py-8">
+                <CustomEmptyState
+                    title={t("common.loadError")}
+                    description={t("common.connectionHint")}
+                    Icon={Receipt}
+                    buttonText={t("common.retry")}
+                    onButtonClick={onRetry}
+                />
+            </div>
+        );
+    }
+
     if (transactions.length === 0) {
         return (
             <div className="py-8">
@@ -253,23 +278,23 @@ export const TransactionsTable = ({
 
                 return (
                     <section key={group.dayKey} className="mb-5">
-                    <h3 className="flex items-center justify-between gap-3 border-b border-light-10 px-1 py-2 text-sm font-semibold text-light">
+                    <h2 className="flex items-center justify-between gap-3 border-b border-light-10 px-1 py-2 text-sm font-semibold text-light">
                         <span>{formatHistoryDayLabel(group.date)}</span>
                         <span className={`shrink-0 tabular-nums ${dayNet < 0 ? "text-danger" : dayNet > 0 ? "text-info" : "text-helper"}`}>
                             {`${dayNet > 0 ? "+" : dayNet < 0 ? "−" : ""}${formatCurrency(Math.abs(dayNet), currency)}`}
                         </span>
-                    </h3>
+                    </h2>
                     <ul className="flex flex-col">
                         {group.transactions.map((transaction) => {
                             const amount = displayAmount(transaction);
                             const title = transaction.title.trim().toLowerCase() === "quick expense"
-                                ? t("walletView.quickExpense")
+                                    ? translate("walletView.quickExpense")
                                 : transaction.title;
                             const category = hasCategory(transaction)
                                 ? transaction.categoryName
-                                    ? getCategoryLabel(transaction.categoryName, t)
-                                    : t("walletView.noCategory")
-                                : transaction.counterpartWalletName || t("walletView.transfer");
+                                    ? getCategoryLabel(transaction.categoryName, translate)
+                                    : translate("walletView.noCategory")
+                                : transaction.counterpartWalletName || translate("walletView.transfer");
                             const hasNamedCategory = hasCategory(transaction) && Boolean(transaction.categoryName);
                             const categoryColor = hasNamedCategory ? transaction.categoryColor || "#64748B" : "#64748b";
                             const noCategory = hasCategory(transaction) && !transaction.categoryName;
@@ -277,31 +302,42 @@ export const TransactionsTable = ({
 
                             return (
                                 <li key={transaction.id}>
-                                    <article
-                                        role="button"
-                                        tabIndex={onEdit ? 0 : -1}
-                                        onClick={() => onEdit?.(transaction)}
-                                        onKeyDown={(event) => {
-                                            if (event.target !== event.currentTarget) return;
-                                            if (event.key === "Enter" || event.key === " ") {
-                                                event.preventDefault();
-                                                onEdit?.(transaction);
-                                            }
-                                        }}
-                                        className="group grid min-h-[52px] cursor-pointer grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-x-3 border-b border-light-5 px-2 py-2 text-left transition-colors hover:bg-light-5/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 last:border-b-0 md:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]"
-                                    >
-                                        <div
-                                            className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-                                            style={{ backgroundColor: `color-mix(in srgb, ${categoryColor} 15%, transparent)`, color: categoryColor }}
-                                        >
-                                            {categoryMark ?? <CategoryIcon icon={transaction.categoryIcon} className="size-4" />}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex min-w-0 items-center gap-1.5">
-                                                <h4 className="truncate text-sm font-medium text-light">{title}</h4>
-                                                <TransactionSourceIcon source={transaction.source} />
-                                            </div>
-                                            {showCategory && transaction.type !== "TRANSFER" ? (
+                                <article className="group grid min-h-[52px] grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-x-3 border-b border-light-5 px-2 py-2 transition-colors hover:bg-light-5/50 last:border-b-0 @xl:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]">
+                                        <h3 className="col-span-2 row-start-1 m-0 min-w-0 text-base font-normal">
+                                            {onEdit ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onEdit(transaction)}
+                                                    className="grid min-h-11 w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                                                >
+                                                    <span
+                                                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+                                                        style={{ backgroundColor: `color-mix(in srgb, ${categoryColor} 15%, transparent)`, color: categoryColor }}
+                                                    >
+                                                        {categoryMark ?? <CategoryIcon icon={transaction.categoryIcon} className="size-4" />}
+                                                    </span>
+                                                    <span className="flex min-w-0 items-center gap-1.5">
+                                                        <span className="truncate text-sm font-medium text-light">{title}</span>
+                                                        <TransactionSourceIcon source={transaction.source} />
+                                                    </span>
+                                                </button>
+                                            ) : (
+                                                <span className="grid min-h-11 w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3 text-left">
+                                                    <span
+                                                        className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+                                                        style={{ backgroundColor: `color-mix(in srgb, ${categoryColor} 15%, transparent)`, color: categoryColor }}
+                                                    >
+                                                        {categoryMark ?? <CategoryIcon icon={transaction.categoryIcon} className="size-4" />}
+                                                    </span>
+                                                    <span className="flex min-w-0 items-center gap-1.5">
+                                                        <span className="truncate text-sm font-medium text-light">{title}</span>
+                                                        <TransactionSourceIcon source={transaction.source} />
+                                                    </span>
+                                                </span>
+                                            )}
+                                        </h3>
+                                        {showCategory && transaction.type !== "TRANSFER" ? (
+                                            <div className="col-start-2 row-start-2 -mt-1 @xl:hidden">
                                                 <EditableCategory
                                                     transaction={transaction}
                                                     categoryLabel={category}
@@ -309,25 +345,24 @@ export const TransactionsTable = ({
                                                     categories={categories}
                                                     isSaving={updatingCategoryId === transaction.id}
                                                     onChange={(item, categoryId) => void updateCategory(item, categoryId)}
-                                                    className="mt-0.5 md:hidden"
                                                 />
-                                            ) : transaction.type === "TRANSFER" ? <div className="mt-0.5 truncate text-xs text-helper md:hidden">{category}</div> : null}
-                                        </div>
-                                        <div className="hidden min-w-0 md:block">
+                                            </div>
+                                        ) : transaction.type === "TRANSFER" ? <div className="col-start-2 row-start-2 -mt-1 truncate text-xs text-helper @xl:hidden">{category}</div> : null}
+                                        <div className="hidden min-w-0 @xl:block">
                                             {showCategory && hasNamedCategory ? (
                                                 <EditableCategory transaction={transaction} categoryLabel={category} color={categoryColor} categories={categories} isSaving={updatingCategoryId === transaction.id} onChange={(item, categoryId) => void updateCategory(item, categoryId)} />
                                             ) : showCategory && noCategory ? (
-                                                <EditableCategory transaction={transaction} categoryLabel={t("walletView.noCategory")} color={categoryColor} categories={categories} isSaving={updatingCategoryId === transaction.id} onChange={(item, categoryId) => void updateCategory(item, categoryId)} />
+                                                <EditableCategory transaction={transaction} categoryLabel={translate("walletView.noCategory")} color={categoryColor} categories={categories} isSaving={updatingCategoryId === transaction.id} onChange={(item, categoryId) => void updateCategory(item, categoryId)} />
                                             ) : showCategory && transaction.type === "TRANSFER" ? (
                                                 <span className="truncate text-xs text-helper">{category}</span>
                                             ) : !showCategory && transaction.counterpartWalletName ? (
                                                 <span className="truncate text-xs text-helper">{transaction.counterpartWalletName}</span>
                                             ) : null}
                                         </div>
-                                        <p className={`shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums md:col-start-4 ${getTransactionAmountClassName(transaction.type, amount)}`}>
+                                        <p className={`shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums @xl:col-start-4 ${getTransactionAmountClassName(transaction.type, amount)}`}>
                                             {formatCurrency(amount, currency)}
                                         </p>
-                                        <div className="col-start-4 row-start-1 shrink-0 md:col-start-5" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                                        <div className="col-start-4 row-start-1 shrink-0 @xl:col-start-5">
                                             <TransactionActionsMenu
                                                 transaction={transaction}
                                                 actionsDisabled={actionsDisabled}

@@ -23,7 +23,7 @@ export const BudgetsPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { updateSearchParams } = useUpdateSearchParams();
-    const { budgets, isLoading, totalBudgets, totalPages, numberOfElements, hasActiveFilters, isModalOpen, setIsModalOpen, sort, periodParam } = useBudgetsPage();
+    const { budgets, isLoading, isError, retryBudgets, totalBudgets, totalPages, numberOfElements, hasActiveFilters, isModalOpen, setIsModalOpen, sort, periodParam } = useBudgetsPage();
     const periodTabs = BUDGET_PERIOD_TABS.map((tab) => ({ ...tab, label: t(`budgets.periods.${tab.value === "ALL" ? "all" : tab.value.toLowerCase()}`, { defaultValue: tab.label }) }));
     const sortOptions = BUDGET_SORT_OPTIONS.map((option) => ({ ...option, label: t(`budgets.sort.${option.value === "amount,desc" ? "amountDesc" : option.value === "amount,asc" ? "amountAsc" : option.value === "updatedAt,desc" ? "updated" : "start"}`, { defaultValue: option.label }) }));
 
@@ -70,7 +70,7 @@ export const BudgetsPage = () => {
                     <Select
                         id="budgetSort"
                         value={sort}
-                        aria-label={t("budgets.sortLabel")}
+                        aria-label={`${t("budgets.sortLabel")}: ${sortOptions.find((option) => option.value === sort)?.label ?? ""}`}
                         className="w-full sm:min-w-44 sm:max-w-52"
                         onChange={(event) =>
                             updateSearchParams(
@@ -125,6 +125,20 @@ export const BudgetsPage = () => {
                     {Array.from({ length: 5 }).map((_, index) => (
                         <BudgetItemSkeleton key={index} />
                     ))}
+                </div>
+            );
+        }
+
+        if (isError) {
+            return (
+                <div role="alert" className="py-8">
+                    <CustomEmptyState
+                        title={t("common.loadError")}
+                        description={t("common.connectionHint")}
+                        Icon={WalletCards}
+                        buttonText={t("common.retry")}
+                        onButtonClick={() => { void retryBudgets() }}
+                    />
                 </div>
             );
         }

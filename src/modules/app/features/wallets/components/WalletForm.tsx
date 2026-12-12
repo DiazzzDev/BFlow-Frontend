@@ -71,9 +71,14 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
             error: (error) => getApiErrorMessage(error, t("common.operationError")),
         });
 
-        await promise;
-        reset(defaultFormValues);
-        onSuccess?.();
+        try {
+            await promise;
+            reset(defaultFormValues);
+            onSuccess?.();
+        } catch {
+            // The toast above presents the API error; keep a handled business
+            // rejection from escaping the React form submit as an unhandled promise.
+        }
     };
 
     return (

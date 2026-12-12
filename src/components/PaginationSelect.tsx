@@ -61,7 +61,7 @@ export const PaginationSelect = ({
                 <button
                     id="paginationLimit"
                     type="button"
-                    aria-label={t("common.resultsPerPage")}
+                    aria-label={`${limit} ${t("common.resultsPerPage")}`}
                     aria-expanded={isOpen}
                     aria-haspopup="listbox"
                     onClick={() => setIsOpen((current) => !current)}

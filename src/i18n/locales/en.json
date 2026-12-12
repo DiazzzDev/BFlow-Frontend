@@ -16,6 +16,8 @@
         "search": "Search...",
         "createOption": "Create “{{value}}”",
         "noResults": "No results",
+        "loadError": "We couldn't load this information.",
+        "connectionHint": "Check your connection and try again.",
         "operationError": "The operation could not be completed."
     },
     "dates": {
@@ -418,6 +420,7 @@
         "validation": {
             "amountRequired": "Amount is required",
             "amountGreaterThanZero": "Amount must be greater than 0",
+            "amountMinimum": "Amount must be at least {{min}}",
             "startDateRequired": "Start date is required",
             "warningMinimum": "Warning must be at least {{min}}%",
             "warningMaximum": "Warning must be below {{max}}%",
@@ -1923,6 +1926,9 @@
         "verifyDigitLabel": "Digit {{index}} of {{total}}",
         "verifyCodeIncomplete": "Enter all 6 digits of the code",
         "verifySuccess": "Account verified! You can sign in now.",
+        "verifySignedIn": "Account verified! You are now signed in.",
+        "verifyContinueChallenge": "Account verified. Complete the security step to continue.",
+        "verifyAutoLoginFailed": "Your account is confirmed, but we could not sign you in automatically. Sign in to continue.",
         "verifyError": "We could not verify the code",
         "verifyNoCode": "Didn't get the code?",
         "verifyResend": "Resend code",
@@ -1978,11 +1984,12 @@
             "invalidEmail": "The email address format is invalid.",
             "invalidData": "The entered information does not meet the requirements.",
             "invalidVerificationCode": "The verification code is incorrect.",
-            "expiredVerificationCode": "The verification code expired. Request a new one.",
+            "expiredVerificationCode": "The verification code expired. Request a new one; if you already confirmed your account, sign in.",
             "tooManyAttempts": "Too many attempts. Please wait a few minutes before trying again.",
             "userNotFound": "There is no account associated with this email address.",
             "userNotConfirmed": "Your account has not been verified yet.",
             "invalidCredentials": "Incorrect email or password.",
+            "accountAlreadyConfirmed": "Your account is already confirmed. Sign in to continue.",
             "codeDeliveryFailed": "We could not deliver the email. Check the address you entered."
         }
     }

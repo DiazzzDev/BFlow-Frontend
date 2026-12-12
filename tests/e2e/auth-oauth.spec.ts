@@ -1,9 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("Google login uses only the client scopes configured for this environment", async ({ page }) => {
     let authorizationUrl = "";
     await page.addInitScript(() => {
-        sessionStorage.setItem("bflow.oidc.sso-probe-at", Date.now().toString());
+        try {
+            localStorage.removeItem("bflow.oidc.tokens");
+            localStorage.removeItem("bflow-auth-storage");
+            sessionStorage.setItem("bflow.oidc.sso-probe-at", Date.now().toString());
+        } catch {
+            // The init script can first run on the opaque about:blank document.
+        }
     });
     await page.route("**/oauth2/authorize**", (route) => {
         const url = route.request().url();
@@ -22,4 +28,8 @@ test("Google login uses only the client scopes configured for this environment",
     expect(scopes.every((scope) => ["openid", "email", "profile", "aws.cognito.signin.user.admin"].includes(scope))).toBe(true);
     expect(new Set(scopes).size).toBe(scopes.length);
     await expect(page).not.toHaveURL(/\/auth\/undefined\//);
+    // Aborting the external authorization navigation can leave Chromium on a blank document.
+    // Return to the app so the automatic responsive and accessibility audits inspect the login UI.
+    await page.goto("/auth/login");
+    await expect(page.getByRole("heading", { name: /bienvenido de nuevo|welcome back/i })).toBeVisible();
 });

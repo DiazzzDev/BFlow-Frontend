@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { LoginForm } from "./components/LoginForm";
 import { useLogin } from "./hooks/useLogin";
@@ -12,6 +12,9 @@ import { GoogleButton } from "@/modules/auth/components/GoogleButton";
 export const LoginPage = () => {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const locationState = location.state as { initialChallenge?: { email: string; challengeName: string; session: string } } | null;
+    const initialChallenge = locationState?.initialChallenge;
     const planId = searchParams.get("plan");
     const registerPath = planId
         ? `/auth/register?plan=${encodeURIComponent(planId)}`
@@ -42,6 +45,7 @@ export const LoginPage = () => {
                 onSubmitLogin={loginWithEmail}
                 onSubmitChallenge={continueChallenge}
                 isLoading={isEmailLoginPending}
+                initialChallenge={initialChallenge}
             />
         </AuthCard>
     );
