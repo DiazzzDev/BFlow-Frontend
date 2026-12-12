@@ -18,7 +18,7 @@ export const verifyAccount = async ({ email, code }: VerifyAccountArgs): Promise
         await authService.confirmRegister(email, code);
     } catch (error) {
         const cognitoError: { name?: string; message?: string } = typeof error === "object" && error !== null
-            ? error as { name?: string; message?: string }
+            ? error
             : {};
         const alreadyConfirmed =
             cognitoError.name === "NotAuthorizedException"

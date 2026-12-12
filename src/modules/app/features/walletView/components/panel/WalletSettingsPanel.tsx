@@ -86,7 +86,7 @@ export const WalletSettingsPanel = ({
     const canSetInitialValue = isOwner && transactionsCount === 0 && initialValue === 0;
 
     const saveInitialValue = async () => {
-        if (!wallet) return;
+        if (!wallet) {return;}
         const value = initialValueInput.trim();
         const amount = Number(value.replace(",", "."));
         if (!Number.isFinite(amount) || amount < 0 || !/^\d{1,12}(?:[.,]\d{0,2})?$/.test(value)) {

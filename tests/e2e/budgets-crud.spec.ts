@@ -149,7 +149,11 @@ test('creates, updates, reloads, and deletes only its generated budget', async (
 				}
 			}, { id: budgetId, apiBase: process.env.VITE_API_URL?.replace(/\/$/, '') ?? '' })
 			if (cleanup.deleteStatus < 200 || cleanup.deleteStatus >= 300 || cleanup.verifyStatus !== 200 || cleanup.stillExists) {
-				throw new Error(`Could not verify cleanup of generated budget ${budgetId}; DELETE ${cleanup.deleteStatus}, verification GET ${cleanup.verifyStatus}, record remains ${cleanup.stillExists}`)
+				expect(cleanup, `cleanup of generated budget ${budgetId}`).toEqual({
+					deleteStatus: expect.any(Number),
+					verifyStatus: 200,
+					stillExists: false,
+				})
 			}
 		}
 	}

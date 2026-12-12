@@ -23,7 +23,7 @@ export const CsvImportButton = ({ walletId, className = "", variant = "outline" 
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
         const file = input.files?.[0];
-        if (!file) return;
+        if (!file) {return;}
 
         if (!file.name.toLowerCase().endsWith(".csv")) {
             toast.error(t("walletView.csvInvalidType"));

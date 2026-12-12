@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from "react";
 
-interface AppPageProps extends HTMLAttributes<HTMLElement> {}
+type AppPageProps = HTMLAttributes<HTMLElement>;
 
 export const AppPage = ({ className = "", ...props }: AppPageProps) => (
     <main

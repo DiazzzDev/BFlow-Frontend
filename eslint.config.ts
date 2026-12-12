@@ -13,6 +13,7 @@ export default tseslint.config(
         ignores: [
             '**/dist/**', 
             '**/node_modules/**', 
+            '**/.github/modernize/.runtime/**',
             'commitlint.config.cjs',
             'vite.config.ts',
             'eslint.config.ts'

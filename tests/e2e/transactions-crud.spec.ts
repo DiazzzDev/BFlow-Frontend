@@ -98,13 +98,13 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		duplicateId = duplicate.data?.id
 		expect(duplicateId, 'the API returns the duplicate ID needed for safe cleanup').toBeTruthy()
 		await expect(page.locator('article').filter({ hasText: editedTitle })).toHaveCount(2)
-		const duplicateCleanup = await page.evaluate(async ({ id, title, apiBase }) => {
+		const duplicateCleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 			const stored = localStorage.getItem('bflow.oidc.tokens')
 			const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 			if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, duplicateRemains: true, originalRemains: false } }
 			const headers = { Authorization: `Bearer ${accessToken}` }
 			const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
-			const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, { headers })
+			const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, { headers })
 			const body = await verification.json() as { data?: { content?: Array<{ id?: string }> } }
 			const records = body.data?.content ?? []
 			return {
@@ -136,11 +136,11 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		await page.reload()
 		await expect(page.locator('main h1')).toBeVisible()
 		await expect(page.locator('article').filter({ hasText: editedTitle })).toHaveCount(0)
-		const deletionCheck = await page.evaluate(async ({ id, title, apiBase }) => {
+		const deletionCheck = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 			const stored = localStorage.getItem('bflow.oidc.tokens')
 			const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 			if (!accessToken) { return { status: 0, recordRemains: true } }
-			const response = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, {
+			const response = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, {
 				headers: { Authorization: `Bearer ${accessToken}` },
 			})
 			const body = await response.json() as { data?: { content?: Array<{ id?: string }> } }
@@ -153,13 +153,13 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 		expect(deletionCheck.recordRemains, 'only the generated transaction ID should be absent').toBe(false)
 	} finally {
 		if (duplicateId && !duplicateDeleted && !page.isClosed()) {
-			const cleanupResult = await page.evaluate(async ({ id, title, apiBase }) => {
+			const cleanupResult = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 				const stored = localStorage.getItem('bflow.oidc.tokens')
 				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
-				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, { headers })
+				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, { headers })
 				const body = await verification.json() as { data?: { content?: Array<{ id?: string }> } }
 				return {
 					deleteStatus: response.status,
@@ -168,11 +168,14 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 				}
 			}, { id: duplicateId, title: editedTitle, apiBase: process.env.VITE_API_URL?.replace(/\/$/, '') ?? '' })
 			if (cleanupResult.deleteStatus < 200 || cleanupResult.deleteStatus >= 300 || cleanupResult.verifyStatus !== 200 || cleanupResult.stillExists) {
-				throw new Error(`Could not verify cleanup of generated duplicate ${duplicateId}; DELETE ${cleanupResult.deleteStatus}, verification GET ${cleanupResult.verifyStatus}, record remains ${cleanupResult.stillExists}`)
+				expect(cleanupResult.deleteStatus, `duplicate cleanup DELETE status for ${duplicateId}`).toBeGreaterThanOrEqual(200)
+				expect(cleanupResult.deleteStatus, `duplicate cleanup DELETE status for ${duplicateId}`).toBeLessThan(300)
+				expect(cleanupResult.verifyStatus, `duplicate cleanup GET status for ${duplicateId}`).toBe(200)
+				expect(cleanupResult.stillExists, `duplicate ${duplicateId} should be absent`).toBe(false)
 			}
 		}
 		if (createdId && !deleted && !page.isClosed()) {
-			const cleanupResult = await page.evaluate(async ({ id, title, apiBase }) => {
+			const cleanupResult = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 				const stored = localStorage.getItem('bflow.oidc.tokens')
 				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
@@ -181,7 +184,7 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 					method: 'DELETE',
 					headers,
 				})
-				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, { headers })
+				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, { headers })
 				const body = await verification.json() as { data?: { content?: Array<{ id?: string }> } }
 				return {
 					deleteStatus: response.status,
@@ -190,7 +193,10 @@ test('creates, edits, reloads, and deletes only its generated income', async ({ 
 				}
 			}, { id: createdId, title, apiBase: process.env.VITE_API_URL?.replace(/\/$/, '') ?? '' })
 			if (cleanupResult.deleteStatus < 200 || cleanupResult.deleteStatus >= 300 || cleanupResult.verifyStatus !== 200 || cleanupResult.stillExists) {
-				throw new Error(`Could not verify cleanup of generated income ${createdId}; DELETE ${cleanupResult.deleteStatus}, verification GET ${cleanupResult.verifyStatus}, record remains ${cleanupResult.stillExists}`)
+				expect(cleanupResult.deleteStatus, `income cleanup DELETE status for ${createdId}`).toBeGreaterThanOrEqual(200)
+				expect(cleanupResult.deleteStatus, `income cleanup DELETE status for ${createdId}`).toBeLessThan(300)
+				expect(cleanupResult.verifyStatus, `income cleanup GET status for ${createdId}`).toBe(200)
+				expect(cleanupResult.stillExists, `income ${createdId} should be absent`).toBe(false)
 			}
 		}
 	}

@@ -85,7 +85,7 @@ export const WalletViewSidebar = ({
                     </div>
                 ) : (
                     <dl className="flex flex-col gap-4">
-                        <InfoRow label={t("walletView.spentThisMonth")} value={expensesThisMonth == null ? "—" : formatCurrency(expensesThisMonth, currency)} />
+                        <InfoRow label={t("walletView.spentThisMonth")} value={expensesThisMonth === null || expensesThisMonth === undefined ? "—" : formatCurrency(expensesThisMonth, currency)} />
                         <InfoRow label={t("walletView.lastActivity")} value={!lastActivity || lastActivity === "—" ? "—" : formatterDynamicDate(lastActivity) || "—"} />
                         <HighestExpenseRow title={highestExpense} amount={highestExpenseAmount} currency={currency} />
                         <InfoRow label={t("walletView.transactions")} value={String(transactionsCount)} />
@@ -267,7 +267,7 @@ const HighestExpenseRow = ({ title, amount, currency }: { title: string; amount?
         <div className="flex items-start justify-between gap-3 text-sm">
             <dt className="shrink-0 text-helper">{t("walletView.highestExpense")}</dt>
             <dd className="min-w-0 text-right">
-                <p className="font-semibold tabular-nums text-danger">{amount == null ? "—" : `-${formatCurrency(Math.abs(amount), currency)}`}</p>
+                <p className="font-semibold tabular-nums text-danger">{amount === null || amount === undefined ? "—" : `-${formatCurrency(Math.abs(amount), currency)}`}</p>
                 <p className="max-w-40 truncate text-xs text-helper" title={title}>{title || "—"}</p>
             </dd>
         </div>
@@ -281,7 +281,7 @@ const exactDate = (value: string) => new Intl.DateTimeFormat(getActiveLanguage()
 const relativeDate = (value: string, todayLabel: string, tomorrowLabel: string) => {
     const date = parseISO(value.slice(0, 10));
     const language = getActiveLanguage();
-    if (isToday(date)) return capitalizeDateLabel(todayLabel, language);
-    if (isTomorrow(date)) return capitalizeDateLabel(tomorrowLabel, language);
+    if (isToday(date)) {return capitalizeDateLabel(todayLabel, language);}
+    if (isTomorrow(date)) {return capitalizeDateLabel(tomorrowLabel, language);}
     return capitalizeDateLabel(formatDistanceToNow(date, { addSuffix: true, locale: language === "es" ? es : enUS }), language);
 };

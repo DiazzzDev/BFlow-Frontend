@@ -47,10 +47,10 @@ export const WalletTransactionsPanel = ({
 
     useEffect(() => {
         const sentinel = sentinelRef.current;
-        if (!sentinel || !fetchNextPage) return;
+        if (!sentinel || !fetchNextPage) {return;}
 
         const observer = new IntersectionObserver(([entry]) => {
-            if (!entry.isIntersecting || !hasNextPage || isFetchingNextPage || fetchLockRef.current) return;
+            if (!entry.isIntersecting || !hasNextPage || isFetchingNextPage || fetchLockRef.current) {return;}
             fetchLockRef.current = true;
             void fetchNextPage().finally(() => { fetchLockRef.current = false; });
         }, { rootMargin: "160px 0px" });

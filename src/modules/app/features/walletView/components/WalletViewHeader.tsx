@@ -67,8 +67,7 @@ export const WalletViewHeader = ({
             </div>
 
             {showInfoControls ? (
-                <>
-                    <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
                         <button
                             type="button"
                             onClick={onOpenSettings}
@@ -112,8 +111,7 @@ export const WalletViewHeader = ({
                             <PanelRightOpen className="h-4 w-4" />
                         </button>
 
-                    </div>
-                </>
+                </div>
             ) : null}
         </div>
     );

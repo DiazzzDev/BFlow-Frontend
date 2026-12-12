@@ -7,7 +7,7 @@ test.setTimeout(90_000);
 
 test("creates, edits, reloads, and removes only its own empty test wallet", async ({ page }) => {
 	const data = makeUniqueE2EData();
-	const walletName = data.walletName;
+	const {walletName} = data;
 	const updatedName = `${walletName} edited`;
 	const updatedDescription = `${data.transactionDescription} test record`;
 	let createdWalletId: string | null = null;
@@ -102,18 +102,18 @@ test("creates, edits, reloads, and removes only its own empty test wallet", asyn
 	} finally {
 		if (createdWalletId && !walletDeleted) {
 			const apiBaseUrl = (process.env.VITE_API_URL ?? "").replace(/\/$/, "");
-			const cleanupStatus = await page.evaluate(async ({ apiBaseUrl, walletId }) => {
+			const cleanupStatus = await page.evaluate(async ({ apiBaseUrl: cleanupApiBaseUrl, walletId }) => {
 				const tokenState = localStorage.getItem("bflow.oidc.tokens");
 				const accessToken = tokenState ? (JSON.parse(tokenState) as { accessToken?: string }).accessToken : undefined;
-				if (!apiBaseUrl || !accessToken) { return null; }
-				const response = await fetch(`${apiBaseUrl}/api/v1/wallets/${encodeURIComponent(walletId)}`, {
+				if (!cleanupApiBaseUrl || !accessToken) { return null; }
+				const response = await fetch(`${cleanupApiBaseUrl}/api/v1/wallets/${encodeURIComponent(walletId)}`, {
 					method: "DELETE",
 					headers: { Authorization: `Bearer ${accessToken}` },
 				});
 				return response.status;
 			}, { apiBaseUrl, walletId: createdWalletId }).catch(() => null);
 			if (cleanupStatus !== 404 && (cleanupStatus === null || cleanupStatus < 200 || cleanupStatus >= 300)) {
-				throw new Error(`Failed to clean up the unique E2E wallet ${createdWalletId} (HTTP ${cleanupStatus ?? "no response"}).`);
+				expect(cleanupStatus, `cleanup status for wallet ${createdWalletId}`).toBe(404);
 			}
 		}
 	}

@@ -53,13 +53,13 @@ test.describe('transaction history', () => {
 			expect(layout.clippedControls).toEqual([])
 			expect(await auditPageUX(page), 'transaction details modal axe audit').toEqual([])
 
-			const cleanup = await page.evaluate(async ({ id, title, apiBase }) => {
+			const cleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 				const stored = localStorage.getItem('bflow.oidc.tokens')
 				const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 				if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 				const headers = { Authorization: `Bearer ${accessToken}` }
 				const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
-				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, { headers })
+				const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, { headers })
 				const body = await verification.json() as { data?: { content?: Array<{ id?: string }> } }
 				return {
 					deleteStatus: response.status,
@@ -74,13 +74,13 @@ test.describe('transaction history', () => {
 			deleted = true
 		} finally {
 			if (createdId && !deleted && !page.isClosed()) {
-				const cleanup = await page.evaluate(async ({ id, title, apiBase }) => {
+				const cleanup = await page.evaluate(async ({ id, title: queryTitle, apiBase }) => {
 					const stored = localStorage.getItem('bflow.oidc.tokens')
 					const accessToken = stored ? (JSON.parse(stored) as { accessToken?: string }).accessToken : undefined
 					if (!accessToken) { return { deleteStatus: 0, verifyStatus: 0, stillExists: true } }
 					const headers = { Authorization: `Bearer ${accessToken}` }
 					const response = await fetch(`${apiBase}/api/v1/incomes/${encodeURIComponent(id)}`, { method: 'DELETE', headers })
-					const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(title)}&page=0&size=20`, { headers })
+					const verification = await fetch(`${apiBase}/api/v1/transactions?query=${encodeURIComponent(queryTitle)}&page=0&size=20`, { headers })
 					const body = await verification.json() as { data?: { content?: Array<{ id?: string }> } }
 					return {
 						deleteStatus: response.status,
@@ -88,9 +88,10 @@ test.describe('transaction history', () => {
 						stillExists: body.data?.content?.some((item) => item.id === id) ?? true,
 					}
 				}, { id: createdId, title, apiBase: process.env.VITE_API_URL?.replace(/\/$/, '') ?? '' })
-				if (cleanup.deleteStatus < 200 || cleanup.deleteStatus >= 300 || cleanup.verifyStatus !== 200 || cleanup.stillExists) {
-					throw new Error(`Could not verify cleanup of generated detail transaction ${createdId}; DELETE ${cleanup.deleteStatus}, GET ${cleanup.verifyStatus}, record remains ${cleanup.stillExists}`)
-				}
+				expect(cleanup.deleteStatus, `cleanup DELETE status for ${createdId}`).toBeGreaterThanOrEqual(200)
+				expect(cleanup.deleteStatus, `cleanup DELETE status for ${createdId}`).toBeLessThan(300)
+				expect(cleanup.verifyStatus, `cleanup GET status for ${createdId}`).toBe(200)
+				expect(cleanup.stillExists, `generated detail ${createdId} should be absent`).toBe(false)
 			}
 		}
 	})
@@ -110,7 +111,7 @@ test.describe('transaction history', () => {
 		expect(typeof payload.data?.totalPages).toBe('number')
 
 		if ((payload.data?.content?.length ?? 0) > 0) {
-			const title = payload.data!.content![0].title
+			const {title} = payload.data!.content![0]
 			if (title) { await expect(page.getByRole('button', { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first()).toBeVisible() }
 		} else {
 			await expect(page.getByText(/sin transacciones|no hay transacciones|no transactions/i)).toBeVisible()

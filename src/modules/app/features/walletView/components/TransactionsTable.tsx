@@ -96,7 +96,7 @@ const TransactionSourceIcon = ({ source }: { source: Transaction["source"] }) =>
     } as const;
     const Icon = icons[source];
 
-    if (!Icon) return null;
+    if (!Icon) {return null;}
 
     return (
         <span title={t(`walletView.transactionSource.${source}`)} aria-label={t(`walletView.transactionSource.${source}`)} className="inline-flex shrink-0 text-helper">
@@ -114,8 +114,8 @@ const getCategoryLabel = (name: string, translate: StringTranslator) => {
 
 const getDayNet = (transactions: Transaction[]) =>
     transactions.reduce((sum, transaction) => {
-        if (transaction.type === "INCOME") return sum + Math.abs(transaction.amount);
-        if (transaction.type === "EXPENSE") return sum - Math.abs(transaction.amount);
+        if (transaction.type === "INCOME") {return sum + Math.abs(transaction.amount);}
+        if (transaction.type === "EXPENSE") {return sum - Math.abs(transaction.amount);}
         return sum;
     }, 0);
 
@@ -221,7 +221,7 @@ export const TransactionsTable = ({
     const updateIncome = usePutIncome();
     const [updatingCategoryId, setUpdatingCategoryId] = useState<string | null>(null);
     const updateCategory = async (transaction: Transaction, categoryId?: string) => {
-        if ((transaction.categoryId ?? undefined) === categoryId) return;
+        if ((transaction.categoryId ?? undefined) === categoryId) {return;}
         setUpdatingCategoryId(transaction.id);
         const payload = {
             title: transaction.title,
@@ -233,8 +233,8 @@ export const TransactionsTable = ({
             ...(categoryId ? { categoryId } : {}),
         };
         try {
-            if (transaction.type === "INCOME") await updateIncome.mutateAsync({ id: transaction.id, data: payload });
-            else await updateExpense.mutateAsync({ id: transaction.id, data: payload });
+            if (transaction.type === "INCOME") {await updateIncome.mutateAsync({ id: transaction.id, data: payload });}
+            else {await updateExpense.mutateAsync({ id: transaction.id, data: payload });}
             toast.success(t("walletView.categoryUpdated"));
         } catch (error) {
             toast.error(getApiErrorMessage(error, t("common.operationError")));
@@ -243,7 +243,7 @@ export const TransactionsTable = ({
         }
     };
 
-    if (isLoading) return <TransactionRowsSkeleton />;
+    if (isLoading) {return <TransactionRowsSkeleton />;}
 
     if (isError && transactions.length === 0) {
         return (
