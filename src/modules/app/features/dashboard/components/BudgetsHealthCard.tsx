@@ -27,8 +27,8 @@ export const BudgetsHealthCard = ({
     onReviewBudgets,
 }: BudgetsHealthCardProps) => {
     const navigate = useNavigate();
-    const { t, i18n } = useTranslation();
-    const percentFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
+    const { t } = useTranslation();
+    const percentFormatter = new Intl.NumberFormat("en-US", {
         maximumFractionDigits: 2,
     });
 

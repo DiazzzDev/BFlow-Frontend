@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +18,8 @@ import {
     Wallet,
     ArrowLeftRight,
     CircleDollarSign,
+    Check,
+    X,
 } from "lucide-react";
 
 import { useMutateWallets } from "../../../wallets/hooks/useMutateWallets";
@@ -72,12 +74,33 @@ export const WalletSettingsPanel = ({
     const { t } = useTranslation();
     const settingsSchema = createSettingsSchema(t);
     // Update mutation + wallet info stats (transaction count, etc.)
-    const { updateWallet } = useMutateWallets();
+    const { updateWallet, updateOpeningBalance } = useMutateWallets();
     const { data: walletDetailsResponse } = useGetWalletDetails(wallet?.id ?? "");
     const transactionsCount = walletDetailsResponse?.data.transactions ?? 0;
+    const [editingInitialValue, setEditingInitialValue] = useState(false);
+    const [initialValueInput, setInitialValueInput] = useState("");
 
     // Owner can edit; members see a read-only form
     const isOwner = isOwnerRole(wallet?.role);
+    const initialValue = walletDetailsResponse?.data.initialValue ?? wallet?.initialValue ?? 0;
+    const canSetInitialValue = isOwner && transactionsCount === 0 && initialValue === 0;
+
+    const saveInitialValue = async () => {
+        if (!wallet) return;
+        const value = initialValueInput.trim();
+        const amount = Number(value.replace(",", "."));
+        if (!Number.isFinite(amount) || amount < 0 || !/^\d{1,12}(?:[.,]\d{0,2})?$/.test(value)) {
+            toast.error(t("walletView.initialValueInvalid"));
+            return;
+        }
+        try {
+            await updateOpeningBalance.mutateAsync({ id: wallet.id, amount });
+            toast.success(t("walletView.initialValueUpdated"));
+            setEditingInitialValue(false);
+        } catch {
+            toast.error(t("walletView.initialValueUpdateError"));
+        }
+    };
 
     // RHF form for name/description
     const {
@@ -145,7 +168,7 @@ export const WalletSettingsPanel = ({
         );
     }
 
-    const isSaving = updateWallet.isPending;
+    const isSaving = updateWallet.isPending || updateOpeningBalance.isPending;
     const fieldsDisabled = !isOwner || isSaving;
 
     return (
@@ -167,16 +190,11 @@ export const WalletSettingsPanel = ({
                 <div className="grid items-start gap-5 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
                     <div className="flex flex-col gap-5">
                         <section className="overflow-hidden rounded-2xl border border-light-10 bg-surface [background-image:var(--surface-gradient)]">
-                            <div className="flex items-start justify-between gap-3 border-b border-light-10 px-5 py-4">
+                            <div className="flex items-start justify-between gap-3 px-5 pt-4">
                                 <div className="min-w-0">
                                     <h3 className="text-base font-semibold text-light">
                                         General
                                     </h3>
-                                    <p className="mt-0.5 text-sm text-helper">
-                                        {isOwner
-                                            ? t("wallets.description")
-                                            : "Solo el propietario puede editar estos datos"}
-                                    </p>
                                 </div>
                                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-light-10 text-helper">
                                     <Wallet className="h-4 w-4" />
@@ -243,18 +261,11 @@ export const WalletSettingsPanel = ({
                                 </div>
 
                                 {isOwner ? (
-                                    <div className="flex items-center justify-between gap-3 border-t border-light-10 px-5 py-3.5">
-                                        <p className="text-xs text-helper">
-                                            {isSaving
-                                                ? t("wallets.updateLoading")
-                                                : isDirty
-                                                    ? "Hay cambios sin guardar"
-                                                    : "Todo guardado"}
-                                        </p>
+                                    <div className="flex justify-end px-5 pb-4">
                                         <button
                                             type="submit"
                                             disabled={isSaving || !isDirty}
-                                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-light-10 bg-surface [background-image:var(--surface-gradient)] px-3.5 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5 disabled:cursor-not-allowed disabled:opacity-50"
+                                            className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-transparent bg-primary px-3.5 text-sm font-medium text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                             <Save className="h-4 w-4" />
                                             {isSaving ? t("wallets.updateLoading") : t("wallets.saveChanges")}
@@ -316,14 +327,24 @@ export const WalletSettingsPanel = ({
                                         label={t("walletView.currency")}
                                         value={wallet.currency}
                                     />
-                                    <InfoRow
-                                        icon={<Building2 className="h-4 w-4" />}
-                                        label={t("walletView.initial")}
-                                        value={formatCurrency(
-                                            wallet.initialValue,
-                                            wallet.currency,
+                                    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-light-10 py-3 last:border-b-0">
+                                        <div className="flex min-w-0 items-center gap-2.5 text-helper">
+                                            <Building2 className="h-4 w-4 shrink-0" />
+                                            <span className="truncate text-sm">{t("walletView.initial")}</span>
+                                        </div>
+                                        {editingInitialValue ? (
+                                            <div className="flex min-w-0 items-center gap-1">
+                                                <Input aria-label={t("walletView.initial")} autoFocus inputMode="decimal" value={initialValueInput} onChange={(event) => setInitialValueInput(event.target.value)} className="h-9 w-28 text-right" />
+                                                <button type="button" aria-label={t("common.save")} disabled={updateOpeningBalance.isPending} onClick={() => void saveInitialValue()} className="rounded-md p-2 text-info hover:bg-info/10 disabled:opacity-50"><Check className="h-4 w-4" /></button>
+                                                <button type="button" aria-label={t("common.cancel")} onClick={() => setEditingInitialValue(false)} className="rounded-md p-2 text-helper hover:bg-light-5"><X className="h-4 w-4" /></button>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-2 text-right">
+                                                <span className="text-sm font-medium text-light">{formatCurrency(initialValue, wallet.currency)}</span>
+                                                {canSetInitialValue ? <button type="button" onClick={() => { setInitialValueInput(String(initialValue)); setEditingInitialValue(true); }} className="cursor-pointer text-xs font-medium text-primary hover:text-primary-light">{t("walletView.setInitialValue")}</button> : null}
+                                            </div>
                                         )}
-                                    />
+                                    </div>
                                     <InfoRow
                                         icon={<Wallet className="h-4 w-4" />}
                                         label={t("walletView.current")}

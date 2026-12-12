@@ -55,7 +55,7 @@ export const WalletInfoPanel = ({
                         animate={{ width: 352, opacity: 1, x: 0 }}
                         exit={{ width: 0, opacity: 0, x: 16 }}
                         transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                        className="hidden min-h-0 shrink-0 overflow-hidden border-l border-light-10 @3xl:block"
+                        className="hidden min-h-0 shrink-0 overflow-hidden @3xl:block"
                     >
                         <WalletViewSidebar
                             {...sidebarProps}
@@ -75,7 +75,7 @@ export const WalletInfoPanel = ({
                 }`}
             />
             <div
-                className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-light-10 bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out @3xl:hidden ${
+                className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out @3xl:hidden ${
                     isMobileOpen ? "translate-x-0" : "translate-x-full"
                 }`}
             >

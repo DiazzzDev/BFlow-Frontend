@@ -112,7 +112,7 @@ export const SettingsConnectorsSection = () => {
                             href={claudeConnectorUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full sm:w-40"
+                            className="w-full whitespace-nowrap sm:w-[210px] sm:shrink-0"
                         />
                     ) : (
                         <span className="text-sm text-helper">{t("settings.connectors.unavailable")}</span>
@@ -163,7 +163,7 @@ export const SettingsConnectorsSection = () => {
                             href="https://chatgpt.com/plugins"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full sm:w-40"
+                            className="w-full whitespace-nowrap sm:w-[210px] sm:shrink-0"
                         />
                     ) : (
                         <span className="text-sm text-helper">{t("settings.connectors.unavailable")}</span>
@@ -256,7 +256,7 @@ export const SettingsConnectorsSection = () => {
                                 : t("settings.integrations.gmailConnect")}
                             disabled={connect.isPending}
                             onClick={handleGmailConnect}
-                            className="w-full sm:w-40"
+                            className="w-full whitespace-nowrap sm:w-[210px] sm:shrink-0"
                         />
                     )}
                 </div>

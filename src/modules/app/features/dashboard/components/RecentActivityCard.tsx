@@ -131,7 +131,7 @@ export const RecentActivityCard = ({
                 <div className="flex flex-col gap-5">
                     {activityGroups.map((group) => (
                         <section key={group.dayKey}>
-                            <p className="mb-1 text-xs font-semibold capitalize text-helper">
+                            <p className="mb-1 text-xs font-semibold text-helper">
                                 {group.label}
                             </p>
                             <ul className="flex flex-col">

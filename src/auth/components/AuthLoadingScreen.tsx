@@ -12,7 +12,7 @@ export const AuthLoadingScreen = () => {
                 role="status"
                 aria-live="polite"
                 aria-label={t("a11y.loadingSession")}
-                className="fixed inset-0 flex items-center justify-center bg-surface-hard px-6 text-light"
+                className="fixed inset-0 flex items-center justify-center bg-[#0B0C0F] px-6 text-[#F5F5F7]"
             >
                 <SessionLoader />
             </div>

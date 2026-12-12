@@ -1,5 +1,6 @@
 import { BUDGET_VIEW_TABS, type BudgetViewTab } from "../utils/tabs/budgetViewTabs";
 import { useTranslation } from "react-i18next";
+import { SegmentedControl } from "@/components/controls/SegmentedControl";
 
 interface BudgetViewTabsProps {
     activeTab: BudgetViewTab;
@@ -14,24 +15,18 @@ export const BudgetViewTabs = ({
 }: BudgetViewTabsProps) => {
     const { t } = useTranslation();
     return (
-        <div className={`relative ${className}`}>
-            <div className="overflow-x-auto border-b border-light-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div className="flex min-w-max items-center gap-1">
-                    {BUDGET_VIEW_TABS.map((tab) => (
-                        <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => onChange(tab.id)}
-                            className={`-mb-px cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${activeTab === tab.id
-                                ? "border-primary font-medium text-light"
-                                : "border-transparent text-helper hover:text-light"
-                                }`}
-                        >
-                            {t(`budgetView.${tab.id}`, { defaultValue: tab.label })}
-                        </button>
-                    ))}
-                </div>
-            </div>
+        <div className={className}>
+            <SegmentedControl
+                options={BUDGET_VIEW_TABS.map((tab) => ({
+                    value: tab.id,
+                    label: t(`budgetView.${tab.id}`, { defaultValue: tab.label }),
+                }))}
+                selected={activeTab}
+                onChange={(value) => onChange(value as BudgetViewTab)}
+                ariaLabel={t("budgetView.overview")}
+                layoutId="budget-view-tabs"
+                responsive="scroll"
+            />
         </div>
     );
 };

@@ -1,34 +1,15 @@
-import { Check } from "lucide-react";
-import { toast } from "sonner";
-import { useTranslation } from "react-i18next";
-
 import type { Notification } from "../features/notifications/interfaces/Notification";
-import { useMutateNotifications } from "../features/notifications/hooks/useMutateNotifications";
 import { getNotificationTypeStyle } from "../utils/notificationsMenu";
 
 import { formatterDynamicDate } from "@/utils/formatters/formatDynamicDate";
-import { getApiErrorMessage } from "@/utils/api/apiMessage";
 
 interface NotificationsMenuItemProps {
     notification: Notification;
 }
 
 export const NotificationsMenuItem = ({ notification }: NotificationsMenuItemProps) => {
-    const { t } = useTranslation();
-    const { markAsRead } = useMutateNotifications();
     const { icon: Icon, iconClassName } = getNotificationTypeStyle(notification.type);
     const isUnread = !notification.read;
-
-    const handleMarkAsRead = async () => {
-        if (!isUnread || markAsRead.isPending) {
-            return;
-        }
-        try {
-            await markAsRead.mutateAsync(notification.id);
-        } catch (error) {
-            toast.error(getApiErrorMessage(error, t("common.operationError")));
-        }
-    };
 
     return (
         <li>
@@ -53,18 +34,6 @@ export const NotificationsMenuItem = ({ notification }: NotificationsMenuItemPro
                         {formatterDynamicDate(notification.createdAt)}
                     </span>
                 </span>
-                {isUnread ? (
-                    <button
-                        type="button"
-                        onClick={() => void handleMarkAsRead()}
-                        disabled={markAsRead.isPending}
-                        title={t("notifications.markAsRead")}
-                        aria-label={t("notifications.markAsRead")}
-                        className="mt-0.5 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-light-10 text-helper transition-colors hover:border-light-25 hover:text-light-25 hover:bg-secondary-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                ) : null}
             </div>
         </li>
     );

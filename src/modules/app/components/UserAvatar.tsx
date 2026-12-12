@@ -13,14 +13,14 @@ export const UserAvatar = ({ user, className = "h-9 w-9" }: UserAvatarProps) => 
             <img
                 src={user.pictureUrl}
                 alt=""
-                className={`${className} rounded-full object-cover`}
+                className={`app-avatar ${className} rounded-full border object-cover`}
                 referrerPolicy="no-referrer"
             />
         );
     }
 
     return (
-        <span className={`${className} flex items-center justify-center rounded-full bg-secondary`}>
+        <span className={`app-avatar ${className} flex items-center justify-center rounded-full border bg-secondary`}>
             <User className="h-5 w-5" />
         </span>
     );

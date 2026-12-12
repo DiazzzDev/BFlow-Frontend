@@ -24,7 +24,6 @@
     "scan:cve": "trivy fs --config trivy.yaml ."
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^5.2.8",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "@hookform/resolvers": "^5.4.0",

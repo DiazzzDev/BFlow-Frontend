@@ -110,7 +110,7 @@ export const Navbar = ({ isOpen, onClose }: NavbarProps) => {
                 <div className="mb-8 flex items-start justify-between gap-3 px-3">
                     <div>
                         <BflowLogo alt="BFlow Studio" className="h-5 w-5" />
-                        <p className="mt-0.5 text-sm text-helper">{t("nav.financeTool")}</p>
+                        <p className="mt-0.5 text-sm text-helper">Bflow Studio</p>
                     </div>
 
                     <button

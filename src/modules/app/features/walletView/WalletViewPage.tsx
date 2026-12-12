@@ -1,17 +1,16 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { Receipt } from "lucide-react";
+import { Plus, Receipt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useWalletViewPage } from "./hooks/useWalletViewPage";
 import { WalletViewHeader } from "./components/WalletViewHeader";
-import { WalletViewTabs } from "./components/WalletViewTabs";
 import { WalletTransactionsPanel } from "./components/panel/WalletTransactionsPanel";
 import { WalletMembersPanel } from "./components/panel/WalletMembersPanel";
 import { WalletSettingsPanel } from "./components/panel/WalletSettingsPanel";
 import { WalletInfoPanel } from "./components/panel/WalletInfoPanel";
 import { WalletRecurringPanel } from "./components/panel/WalletRecurringPanel";
-import { isManagementTab, getWalletAllowedTransactionTypes } from "./utils/tabs/walletViewTabs";
+import { getWalletAllowedTransactionTypes } from "./utils/tabs/walletViewTabs";
 import { NewTransactionModal } from "../../components/newTransaction/NewTransactionModal";
 import { ScheduleTransactionModal } from "../../components/scheduleTransaction/ScheduleTransactionModal";
 import { DeleteTransactionModal } from "./components/modal/DeleteTransactionModal";
@@ -22,20 +21,25 @@ import { useDeleteRecurring } from "../../components/scheduleTransaction/hooks/u
 import type { Recurring } from "../../components/scheduleTransaction/interfaces/Recurring";
 import { CustomModal } from "@/components/custom/CustomModal";
 import { Button } from "@/components/controls/Button";
+import { SearchInput } from "@/components/controls/SearchInput";
+import { TabFilter } from "@/components/controls/TabFilter";
+import { Select } from "@/components/controls/Select";
 import { toast } from "sonner";
 
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
 import type { WalletMember } from "./interfaces/WalletMember";
+import { CsvImportButton } from "./components/CsvImportButton";
+import { AppPage } from "@/modules/app/components/AppPage";
 
 export const WalletViewPage = () => {
     const { t } = useTranslation();
     const { id = "" } = useParams<{ id: string }>();
     const view = useWalletViewPage(id);
     const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false);
-    const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(true);
     const [isNewTransactionOpen, setIsNewTransactionOpen] = useState(false);
     const [editTransaction, setEditTransaction] = useState<Transaction | null>(null);
+    const [viewTransaction, setViewTransaction] = useState<Transaction | null>(null);
     const [deleteTransaction, setDeleteTransaction] = useState<Transaction | null>(null);
     const [isScheduleOpen, setIsScheduleOpen] = useState(false);
     const [selectedCalendarDate, setSelectedCalendarDate] = useState("");
@@ -48,6 +52,20 @@ export const WalletViewPage = () => {
     const [registerRecurring, setRegisterRecurring] = useState<Recurring | null>(null);
     const deleteRecurringMutation = useDeleteRecurring();
     const allowedTypes = getWalletAllowedTransactionTypes(view.memberCount);
+    const filters = [
+        { value: "overview", label: t("walletView.filterAll") },
+        { value: "incomes", label: t("walletView.income") },
+        { value: "expenses", label: t("walletView.expense") },
+        { value: "recurring", label: t("walletView.filterAutomatic") },
+        ...(view.memberCount <= 1 ? [{ value: "transfers", label: t("walletView.transfer") }] : []),
+    ];
+    const openTransaction = (transaction: Transaction) => {
+        if (transaction.type === "TRANSFER") {
+            setViewTransaction(transaction);
+            return;
+        }
+        setEditTransaction(transaction);
+    };
 
     if (view.isNotFound) {
         return (
@@ -60,25 +78,63 @@ export const WalletViewPage = () => {
     }
 
     return (
-        <div className="flex h-full min-h-0 flex-col @3xl:flex-row">
-            <section className="@container flex min-h-0 min-w-0 flex-1 flex-col pt-5">
+        <AppPage className="flex flex-col @3xl:flex-row">
+            <section className="@container flex min-h-0 min-w-0 flex-1 flex-col">
                 <WalletViewHeader
                     name={view.wallet?.name}
                     balance={view.wallet?.balance}
                     currency={view.wallet?.currency}
                     isLoading={view.isWalletLoading}
-                    isInfoPanelOpen={isInfoPanelOpen}
+                    onOpenMembers={() => view.setTab("members")}
+                    onOpenSettings={() => view.setTab("settings")}
+                    onOpenPayments={() => view.setTab("overview")}
                     onOpenMobileInfo={() => setIsInfoDrawerOpen(true)}
-                    onToggleDesktopInfo={() => setIsInfoPanelOpen((open) => !open)}
                 />
 
-                <WalletViewTabs
-                    isLoading={view.isWalletLoading}
-                    members={view.memberCount}
-                    activeTab={view.activeTab}
-                    onChange={view.setTab}
-                    className={isManagementTab(view.activeTab) ? "" : "mb-5"}
-                />
+                {view.activeTab !== "members" && view.activeTab !== "settings" && (
+                    <div className="wallet-transaction-tabs mb-4 flex flex-col gap-3">
+                        <TabFilter
+                            options={filters}
+                            selected={view.activeTab}
+                            keyFilter="tab"
+                            onChange={(value) => view.setTab(value as typeof view.activeTab)}
+                            responsive="scroll"
+                            layoutId="walletTransactionFilters"
+                        />
+                        <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center">
+                            <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row">
+                                <SearchInput
+                                    id="txtSearchTransactions"
+                                    placeholder={t("transactions.search")}
+                                    className="w-full max-w-none min-w-0"
+                                    syncToParams
+                                />
+                                {view.activeTab !== "recurring" ? (
+                                    <Select
+                                        id="walletTransactionSort"
+                                        aria-label={t("walletView.sortTransactions")}
+                                        value={view.sort}
+                                        onChange={(event) => view.setSort(event.target.value)}
+                                        className="w-full shrink-0 sm:w-52"
+                                    >
+                                        <option value="date,desc">{t("walletView.sortNewest")}</option>
+                                        <option value="date,asc">{t("walletView.sortOldest")}</option>
+                                    </Select>
+                                ) : null}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2 @xl:ml-auto">
+                                <CsvImportButton walletId={id} variant="secondary" className="h-10 flex-1 @xl:flex-none" />
+                                <Button
+                                    type="button"
+                                    text={t("dashboard.newTransaction")}
+                                    icon={<Plus className="h-4 w-4" />}
+                                    onClick={() => setIsNewTransactionOpen(true)}
+                                    className="h-10 flex-1 px-3 @xl:flex-none @xl:px-4"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {view.activeTab === "members" ? (
                     <WalletMembersPanel
@@ -96,6 +152,7 @@ export const WalletViewPage = () => {
                 ) : view.activeTab === "recurring" ? (
                     <WalletRecurringPanel
                         recurring={view.recurring}
+                        query={view.query}
                         isLoading={view.isLoadingRecurring}
                         currency={view.wallet?.currency ?? "USD"}
                         onSelectDate={(date, future) => {
@@ -111,23 +168,23 @@ export const WalletViewPage = () => {
                 ) : (
                     <WalletTransactionsPanel
                         query={view.query}
+                        sort={view.sort}
                         transactions={view.transactions}
                         isLoading={view.isLoadingList}
+                        isFetchingNextPage={view.isFetchingNextPage}
+                        hasNextPage={view.hasNextPage}
+                        fetchNextPage={view.fetchNextPage}
                         currency={view.wallet?.currency}
                         showCategory={view.activeTab !== "transfers"}
                         showRegisteredBy={view.memberCount > 1}
-                        totalTransactions={view.totalTransactions}
-                        numberOfElements={view.numberOfElements}
-                        totalPages={view.totalPages}
-                        onCreateTransaction={() => setIsNewTransactionOpen(true)}
-                        onEditTransaction={setEditTransaction}
+                        onEditTransaction={openTransaction}
                         onDeleteTransaction={setDeleteTransaction}
                     />
                 )}
             </section>
 
             <WalletInfoPanel
-                isDesktopOpen={isInfoPanelOpen}
+                isDesktopOpen
                 isMobileOpen={isInfoDrawerOpen}
                 onCloseMobile={() => setIsInfoDrawerOpen(false)}
                 onSchedule={() => setIsScheduleOpen(true)}
@@ -158,6 +215,8 @@ export const WalletViewPage = () => {
 
             <NewTransactionModal isModalOpen={Boolean(editTransaction)} setIsModalOpen={(open) => { if (!open) { setEditTransaction(null); } }} mode="edit" transaction={editTransaction} />
 
+            <NewTransactionModal isModalOpen={Boolean(viewTransaction)} setIsModalOpen={(open) => { if (!open) { setViewTransaction(null); } }} mode="view" transaction={viewTransaction} />
+
             <DeleteTransactionModal transaction={deleteTransaction} onClose={() => setDeleteTransaction(null)} />
             <ScheduleTransactionModal isModalOpen={isScheduleOpen} setIsModalOpen={(open) => { setIsScheduleOpen(open); if (!open) { setCalendarSchedule(false); setSelectedCalendarDate(""); } }} walletId={id} initialDate={calendarSchedule ? selectedCalendarDate : undefined} />
             <ScheduleTransactionModal isModalOpen={Boolean(editRecurring)} setIsModalOpen={(open) => { if (!open) {setEditRecurring(null);} }} walletId={id} recurring={editRecurring} />
@@ -167,6 +226,6 @@ export const WalletViewPage = () => {
             <CustomModal isModalOpen={Boolean(deleteRecurring)} setIsModalOpen={(open) => { if (!open) {setDeleteRecurring(null);} }} title={t("transactions.delete")}>
                 <div className="space-y-5"><p className="text-sm text-helper">{t("walletView.deleteRecurringHint", { title: deleteRecurring?.title ?? "" })}</p><div className="flex justify-end gap-3"><Button type="button" variant="outline" text={t("common.cancel")} onClick={() => setDeleteRecurring(null)} /><Button type="button" variant="danger" text={t("transactions.delete")} disabled={deleteRecurringMutation.isPending} onClick={() => { if (!deleteRecurring) {return;} const promise = deleteRecurringMutation.mutateAsync({ id: deleteRecurring.id, walletId: id }); toast.promise(promise, { loading: t("common.loading"), success: t("transactions.deleteFallback"), error: (error: Error) => error.message }); void promise.then(() => setDeleteRecurring(null)); }} /></div></div>
             </CustomModal>
-        </div>
+        </AppPage>
     );
 };

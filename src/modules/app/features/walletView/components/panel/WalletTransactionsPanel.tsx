@@ -1,93 +1,79 @@
-import { Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useDuplicateTransaction } from "../../../wallets/hooks/useDuplicateTransaction";
 import { TransactionsTable } from "../TransactionsTable";
 
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
-import { Pagination } from "@/components/Pagination";
-import { PaginationSelect } from "@/components/PaginationSelect";
-import { SearchInput } from "@/components/controls/SearchInput";
-import { Button } from "@/components/controls/Button";
 
 interface WalletTransactionsPanelProps {
     query: string;
+    sort?: string;
     transactions: Transaction[];
     isLoading: boolean;
+    isFetchingNextPage: boolean;
+    hasNextPage: boolean;
+    fetchNextPage?: () => Promise<unknown>;
     currency?: string;
     showCategory?: boolean;
     showRegisteredBy?: boolean;
-    totalTransactions: number;
-    numberOfElements: number;
-    totalPages: number;
-    onCreateTransaction: () => void;
     onEditTransaction: (transaction: Transaction) => void;
     onDeleteTransaction: (transaction: Transaction) => void;
 }
 
 export const WalletTransactionsPanel = ({
     query,
+    sort = "date,desc",
     transactions,
     isLoading,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
     currency,
     showCategory = true,
     showRegisteredBy = true,
-    totalTransactions,
-    numberOfElements,
-    totalPages,
-    onCreateTransaction,
     onEditTransaction,
     onDeleteTransaction,
 }: WalletTransactionsPanelProps) => {
     const { t } = useTranslation();
-    // Duplicate action (shared with wallets history)
     const { duplicateTransaction, isPending: isDuplicating } = useDuplicateTransaction();
-    const actionsDisabled = isDuplicating;
+    const sentinelRef = useRef<HTMLDivElement>(null);
+    const fetchLockRef = useRef(false);
+
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel || !fetchNextPage) return;
+
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting || !hasNextPage || isFetchingNextPage || fetchLockRef.current) return;
+            fetchLockRef.current = true;
+            void fetchNextPage().finally(() => { fetchLockRef.current = false; });
+        }, { rootMargin: "160px 0px" });
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     return (
-        <>
-            <div className="mb-4 flex flex-col gap-3 px-4 sm:px-7 @xl:flex-row @xl:items-center justify-between">
-                <SearchInput
-                    id="txtSearchTransactions"
-                    placeholder={t("transactions.search")}
-                    className="w-full max-w-none min-w-0"
-                    syncToParams
-                />
-                <Button
-                    type="button"
-                    text={t("dashboard.newTransaction")}
-                    icon={<Plus className="h-4 w-4" />}
-                    onClick={onCreateTransaction}
-                    className="w-full shrink-0 @xl:w-auto"
-                />
-            </div>
-
-            <div className="flex-1 overflow-x-hidden overflow-y-auto">
-                <TransactionsTable
-                    transactions={transactions}
-                    isLoading={isLoading}
-                    query={query}
-                    currency={currency}
-                    showCategory={showCategory}
-                    showRegisteredBy={showRegisteredBy}
-                    onEdit={onEditTransaction}
-                    onDelete={onDeleteTransaction}
-                    onDuplicate={(transaction) => {
-                        void duplicateTransaction(transaction);
-                    }}
-                    actionsDisabled={actionsDisabled}
-                />
-            </div>
-
-            {!isLoading && totalTransactions > 0 && (
-                <div className="flex flex-col items-center gap-3 border-t border-light-10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                    <PaginationSelect
-                        totalItems={totalTransactions}
-                        numberOfElements={numberOfElements}
-                    />
-                    <Pagination totalPages={totalPages} />
-                </div>
+        <div className="min-w-0">
+            <TransactionsTable
+                transactions={transactions}
+                isLoading={isLoading}
+                isLoadingMore={isFetchingNextPage}
+                query={query}
+                sort={sort}
+                currency={currency}
+                showCategory={showCategory}
+                showRegisteredBy={showRegisteredBy}
+                onEdit={onEditTransaction}
+                onDelete={onDeleteTransaction}
+                onDuplicate={(transaction) => { void duplicateTransaction(transaction); }}
+                actionsDisabled={isDuplicating}
+            />
+            <div ref={sentinelRef} aria-hidden="true" className="h-px w-full" />
+            {!isLoading && !hasNextPage && transactions.length > 0 && (
+                <p className="py-5 text-center text-xs text-helper">{t("walletView.noMoreTransactions")}</p>
             )}
-        </>
+        </div>
     );
 };

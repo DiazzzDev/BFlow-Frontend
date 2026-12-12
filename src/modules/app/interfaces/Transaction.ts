@@ -34,7 +34,7 @@ export interface Transaction {
     categoryIcon: string | null;
     categoryColor: string | null;
     contributorId: string;
-    contributorName: string;
+    contributorName: string | null;
     contributorEmail: string | null;
     contributorPictureUrl: string | null;
     status: string | null;

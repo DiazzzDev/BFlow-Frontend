@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { SettingsContentCard } from "./SettingsContentCard";
 
 import { TabFilter } from "@/components/controls/TabFilter";
+import { Select } from "@/components/controls/Select";
 import { ToggleSwitch } from "@/components/controls/ToggleSwitch";
 import { useChangeLanguage } from "@/modules/app/hooks/useChangeLanguage";
 import { SUPPORTED_LANGUAGES, type LanguageCode } from "@/i18n/types";
@@ -52,16 +53,17 @@ export const SettingsPreferencesSection = () => {
                             <h3 className="text-sm font-semibold text-light">{t("theme.title")}</h3>
                             <p className="mt-1 text-sm text-helper">{t("settings.preferences.themeDescription")}</p>
                         </div>
-                        <select
+                        <Select
+                            id="settings-theme"
                             aria-label={t("theme.title")}
                             value={preference}
                             onChange={(event) => setTheme(event.target.value as ThemePreference)}
-                            className="h-10 min-w-35 cursor-pointer rounded-lg border border-light-10 bg-surface-hard px-3 text-sm font-medium text-light outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/30"
+                            className="min-w-35 sm:w-44"
                         >
                             <option value="system">{t("theme.system")}</option>
                             <option value="light">{t("theme.light")}</option>
                             <option value="dark">{t("theme.dark")}</option>
-                        </select>
+                        </Select>
                     </div>
                 </div>
             </SettingsContentCard>

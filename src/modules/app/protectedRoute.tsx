@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router";
 
 import { AccountPendingDeletion } from "@/auth/components/AccountPendingDeletion";
-import { AuthLoadingScreen } from "@/auth/components/AuthLoadingScreen";
+import { AppLayout } from "./AppLayout";
 import { useAuthStore } from "@/auth/authStore";
 
 /**
@@ -12,7 +12,7 @@ export const ProtectedRoute = () => {
     const isPendingDeletion = useAuthStore((state) => state.user?.status === "DELETED");
 
     if (authStatus === "checking") {
-        return <AuthLoadingScreen />;
+        return <AppLayout isLoading />;
     }
 
     if (authStatus !== "authenticated") {

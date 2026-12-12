@@ -37,7 +37,7 @@ const CustomTooltip = ({
         <div className="rounded-lg border border-light-10 bg-surface-hard px-2.5 py-1.5 shadow-custom">
             <p className="text-sm font-semibold tabular-nums text-light">
                 $
-                {payload[0].value.toLocaleString(undefined, {
+                {payload[0].value.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                 })}

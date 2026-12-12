@@ -6,7 +6,7 @@ import { HISTORY_TRANSACTION_TYPE_CONFIG } from "../../history/utils/transaction
 
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
-import { formatterDynamicDate } from "@/utils/formatters/formatDynamicDate";
+import { formatWalletDate } from "@/utils/formatters/formatWalletDate";
 import { getTransactionAmountClassName } from "@/utils/getTransactionAmountClassName";
 
 interface HistoryItemProps {
@@ -14,6 +14,7 @@ interface HistoryItemProps {
     onViewDetails: (transaction: Transaction) => void;
     onDuplicate: (transaction: Transaction) => void;
     actionsDisabled?: boolean;
+    isLast?: boolean;
 }
 
 export const HistoryItem = ({
@@ -21,6 +22,7 @@ export const HistoryItem = ({
     onViewDetails,
     onDuplicate,
     actionsDisabled = false,
+    isLast = false,
 }: HistoryItemProps) => {
     const { t } = useTranslation();
     const typeLabel = transaction.type === "INCOME"
@@ -31,12 +33,16 @@ export const HistoryItem = ({
     const typeStyle = HISTORY_TRANSACTION_TYPE_CONFIG[transaction.type];
 
     return (
-        <li className="flex min-w-0 items-center gap-2 border-b border-light-10 py-3 last:border-b-0 sm:gap-3 sm:py-4">
+        <li
+            className={`flex min-w-0 items-center gap-2 py-3 transition-colors hover:bg-light-5 sm:gap-3 sm:py-4 ${
+                isLast ? "" : "border-b border-light-10"
+            }`}
+        >
             <button
                 type="button"
                 onClick={() => onViewDetails(transaction)}
                 aria-label={`${t("wallets.viewDetails")}: ${transaction.title}`}
-                className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-75"
+                className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-75"
             >
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-light">
@@ -50,7 +56,7 @@ export const HistoryItem = ({
                             {t(`history.${typeLabel}`)}
                         </span>
                         <span className="truncate text-[11px] text-label">
-                            {formatterDynamicDate(transaction.date) || "—"}
+                            {formatWalletDate(transaction.date) || "—"}
                         </span>
                     </span>
                 </span>

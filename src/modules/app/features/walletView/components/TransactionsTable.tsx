@@ -1,39 +1,31 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
-import {
-    ArrowLeftRight,
-    Copy,
-    MoreVertical,
-    Pencil,
-    Receipt,
-    Trash2,
-    User,
-} from "lucide-react";
+import { Check, ChevronDown, Copy, FileUp, Mail, MoreVertical, Repeat2, Receipt, Trash2, Zap } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { WalletItem } from "../../wallets/components/WalletItem";
-import {
-    canEditOrDelete,
-    displayAmount,
-    getContributorDisplayName,
-    hasCategory,
-} from "../utils/transactionDisplay";
-import { WalletItemSkeleton } from "../../wallets/components/WalletItemSkeleton";
+import { displayAmount, hasCategory } from "../utils/transactionDisplay";
+import { groupTransactionsByDay, formatHistoryDayLabel } from "../../history/utils/groupTransactionsByDay";
 
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
-import { getInitials } from "@/utils/getInitials";
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { SkeletonText } from "@/components/loaders/SkeletonText";
+import { CategoryIcon } from "@/components/icons/CategoryIcon";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
-import { formatMonthYear } from "@/utils/formatters/formatMonthYear";
 import { getTransactionAmountClassName } from "@/utils/getTransactionAmountClassName";
+import { useGetCategories } from "@/modules/app/features/settings/hooks/useGetCategories";
+import { usePutExpense } from "@/modules/app/components/newTransaction/hooks/useMutateExpenses";
+import { usePutIncome } from "@/modules/app/components/newTransaction/hooks/useMutateIncomes";
+import { getApiErrorMessage } from "@/utils/api/apiMessage";
 
 interface TransactionsTableProps {
     transactions: Transaction[];
     isLoading: boolean;
+    isLoadingMore?: boolean;
     query: string;
+    sort?: string;
     currency?: string;
     showCategory?: boolean;
-    /** Hide "registered by" when the wallet has a single member. */
     showRegisteredBy?: boolean;
     onEdit?: (transaction: Transaction) => void;
     onDelete?: (transaction: Transaction) => void;
@@ -41,190 +33,44 @@ interface TransactionsTableProps {
     actionsDisabled?: boolean;
 }
 
-const ContributorAvatar = ({
-    transaction,
-    sizeClassName = "h-8 w-8",
-    textClassName = "text-[10px]",
-}: {
-    transaction: Transaction;
-    sizeClassName?: string;
-    textClassName?: string;
-}) => {
-    const displayName = getContributorDisplayName(transaction);
-    const pictureUrl = transaction.contributorPictureUrl?.trim() || null;
-
-    if (pictureUrl) {
-        return (
-            <img
-                src={pictureUrl}
-                alt={displayName}
-                className={`${sizeClassName} shrink-0 rounded-full object-cover`}
-                referrerPolicy="no-referrer"
-            />
-        );
-    }
-
-    return (
-        <div
-            className={`flex ${sizeClassName} shrink-0 items-center justify-center rounded-full bg-secondary font-semibold text-light ${textClassName}`}
-        >
-            {displayName !== "—" ? (
-                getInitials(displayName)
-            ) : (
-                <User className="h-3.5 w-3.5 text-helper" />
-            )}
-        </div>
-    );
-};
-
-const TransactionCategoryCell = ({
-    transaction,
-}: {
-    transaction: Transaction;
-}) => {
-    const { t } = useTranslation();
-
-    if (hasCategory(transaction)) {
-        const color = transaction.categoryColor || "#64748B";
-
-        return (
-            <span
-                className="inline-block max-w-full truncate rounded-full border border-light-10 px-2.5 py-0.5 text-xs"
-                style={{
-                    backgroundColor: `${color}22`,
-                    color,
-                }}
-                title={transaction.categoryName || undefined}
-            >
-                {transaction.categoryName || "—"}
-            </span>
-        );
-    }
-
-    return (
-        <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-light-10 bg-light-5 text-helper">
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-            </span>
-            <span className="truncate text-sm text-helper">
-                {transaction.counterpartWalletName || t("walletView.transfer")}
-            </span>
-        </div>
-    );
-};
-
-const TransactionContributorCell = ({
-    transaction,
-}: {
-    transaction: Transaction;
-}) => {
-    const displayName = getContributorDisplayName(transaction);
-
-    return (
-        <div className="flex min-w-0 items-center gap-2.5">
-            <ContributorAvatar transaction={transaction} />
-            <p className="truncate text-sm text-light" title={displayName}>
-                {displayName}
-            </p>
-        </div>
-    );
-};
-
-const TransactionSourceBadge = ({ source }: { source: Transaction["source"] }) => {
-    const { t } = useTranslation();
-    const labels: Record<Transaction["source"], string> = {
-        manual: t("walletView.transactionSource.manual"),
-        quick: t("walletView.transactionSource.quick"),
-        recurring: t("walletView.transactionSource.recurring"),
-        gmail: t("walletView.transactionSource.gmail"),
-        receipt: t("walletView.transactionSource.receipt"),
-        import: t("walletView.transactionSource.import"),
-    };
-
-    return (
-        <span className="inline-flex rounded-full border border-light-10 bg-light-5 px-2 py-0.5 text-xs text-helper">
-            {labels[source]}
-        </span>
-    );
-};
-
-interface TransactionActionsMenuProps {
-    transaction: Transaction;
-    actionsDisabled: boolean;
-    onEdit?: (transaction: Transaction) => void;
-    onDelete?: (transaction: Transaction) => void;
-    onDuplicate?: (transaction: Transaction) => void;
-}
-
 const TransactionActionsMenu = ({
     transaction,
     actionsDisabled,
-    onEdit,
     onDelete,
     onDuplicate,
-}: TransactionActionsMenuProps) => {
+}: {
+    transaction: Transaction;
+    actionsDisabled: boolean;
+    onDelete?: (transaction: Transaction) => void;
+    onDuplicate?: (transaction: Transaction) => void;
+}) => {
     const { t } = useTranslation();
-    const showManageActions = canEditOrDelete(transaction.type);
 
     return (
-        <Menu as="div" className="relative">
+        <Menu as="div" className="relative" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
             <MenuButton
                 type="button"
                 disabled={actionsDisabled}
                 aria-label={t("transactions.actions")}
-                className="cursor-pointer rounded-lg p-1.5 text-helper transition-colors hover:bg-light-5 hover:text-light disabled:cursor-not-allowed disabled:opacity-50"
+                className="cursor-pointer rounded-lg p-1.5 text-helper opacity-0 transition-[background-color,color,opacity] hover:bg-light-5 hover:text-light group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 [@media(hover:none)]:opacity-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 <MoreVertical className="h-4 w-4" />
             </MenuButton>
-
-            <MenuItems
-                anchor="bottom end"
-                className="z-50 w-48 rounded-xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] p-1 shadow-custom focus:outline-none"
-            >
-                {showManageActions && onEdit && (
-                    <MenuItem>
-                        {({ focus }) => (
-                            <button
-                                type="button"
-                                onClick={() => onEdit(transaction)}
-                                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-light ${
-                                    focus ? "bg-light-5" : ""
-                                }`}
-                            >
-                                <Pencil className="h-4 w-4 text-helper" />
-                                {t("transactions.update")}
-                            </button>
-                        )}
-                    </MenuItem>
-                )}
-
+            <MenuItems anchor="bottom end" className="z-50 w-44 rounded-xl border border-light-10 bg-surface p-1 shadow-custom focus:outline-none">
                 {onDuplicate && (
                     <MenuItem>
                         {({ focus }) => (
-                            <button
-                                type="button"
-                                onClick={() => onDuplicate(transaction)}
-                                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-light ${
-                                    focus ? "bg-light-5" : ""
-                                }`}
-                            >
+                            <button type="button" onClick={() => onDuplicate(transaction)} className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-light ${focus ? "bg-light-5" : ""}`}>
                                 <Copy className="h-4 w-4 text-helper" />
                                 {t("wallets.duplicate")}
                             </button>
                         )}
                     </MenuItem>
                 )}
-
-                {showManageActions && onDelete && (
+                {onDelete && transaction.type !== "TRANSFER" && (
                     <MenuItem>
                         {({ focus }) => (
-                            <button
-                                type="button"
-                                onClick={() => onDelete(transaction)}
-                                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger ${
-                                    focus ? "bg-danger-sweet" : ""
-                                }`}
-                            >
+                            <button type="button" onClick={() => onDelete(transaction)} className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger ${focus ? "bg-danger-sweet" : ""}`}>
                                 <Trash2 className="h-4 w-4" />
                                 {t("transactions.delete")}
                             </button>
@@ -236,144 +82,164 @@ const TransactionActionsMenu = ({
     );
 };
 
-const tableHeaderClass =
-    "border-b border-light-10 px-3 py-4 text-left text-sm font-medium text-light first:pl-7 last:pr-7";
-const tableCellClass =
-    "border-b border-light-10 px-3 py-5 align-middle first:pl-7 last:pr-7";
+const TransactionSourceIcon = ({ source }: { source: Transaction["source"] }) => {
+    const { t } = useTranslation();
+    const icons = {
+        quick: Zap,
+        recurring: Repeat2,
+        gmail: Mail,
+        receipt: Receipt,
+        import: FileUp,
+        manual: null,
+    } as const;
+    const Icon = icons[source];
+
+    if (!Icon) return null;
+
+    return (
+        <span title={t(`walletView.transactionSource.${source}`)} aria-label={t(`walletView.transactionSource.${source}`)} className="inline-flex shrink-0 text-helper">
+            <Icon className="h-3.5 w-3.5" />
+        </span>
+    );
+};
+
+const getCategoryLabel = (name: string, t: ReturnType<typeof useTranslation>["t"]) => {
+    const key = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    return t(`walletView.categoryNames.${key}`, { defaultValue: name });
+};
+
+const getDayNet = (transactions: Transaction[]) =>
+    transactions.reduce((sum, transaction) => {
+        if (transaction.type === "INCOME") return sum + Math.abs(transaction.amount);
+        if (transaction.type === "EXPENSE") return sum - Math.abs(transaction.amount);
+        return sum;
+    }, 0);
+
+const TransactionRowsSkeleton = () => (
+    <div aria-label="Cargando transacciones" className="py-1">
+        {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="grid min-h-[52px] grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-3 border-b border-light-5 px-2 md:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]">
+                <SkeletonText className="size-8 rounded-full" />
+                <SkeletonText className="h-4 w-36" />
+                <SkeletonText className="h-4 w-20 md:col-start-4 md:justify-self-end" />
+                <div className="hidden md:block" />
+            </div>
+        ))}
+    </div>
+);
+
+const EditableCategory = ({
+    transaction,
+    categoryLabel,
+    color,
+    categories,
+    isSaving,
+    onChange,
+    className = "",
+}: {
+    transaction: Transaction;
+    categoryLabel: string;
+    color: string;
+    categories: Array<{ id: string; name: string; type: string; color: string }>;
+    isSaving: boolean;
+    onChange: (transaction: Transaction, categoryId?: string) => void;
+    className?: string;
+}) => {
+    const { t } = useTranslation();
+    const options = categories.filter((item) => item.type === transaction.type);
+    const isUncategorized = !transaction.categoryId;
+
+    return (
+        <Menu as="div" className={`relative min-w-0 md:w-full ${className}`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+            <MenuButton
+                type="button"
+                disabled={isSaving}
+                aria-label={`${t("walletView.editCategory")}: ${categoryLabel}`}
+                title={t("walletView.editCategory")}
+                className={`group/category flex min-h-7 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-left text-xs transition-[background-color,box-shadow,filter,color] duration-150 hover:brightness-125 hover:ring-1 hover:ring-[color:var(--category-color)] hover:shadow-[0_0_10px_color-mix(in_srgb,var(--category-color)_30%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--category-color)] disabled:cursor-wait md:w-full md:justify-between ${isUncategorized ? "text-helper hover:text-light" : "font-medium"}`}
+                style={{
+                    "--category-color": color,
+                    ...(isUncategorized ? {} : { backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`, color }),
+                } as CSSProperties}
+            >
+                <span className="truncate">{categoryLabel}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 opacity-45 transition-opacity group-hover/category:opacity-100" />
+            </MenuButton>
+            <MenuItems anchor="bottom start" className="z-50 mt-1 max-h-64 w-56 overflow-y-auto rounded-xl border border-light-10 bg-surface p-1 shadow-custom focus:outline-none">
+                <MenuItem>
+                    {({ focus }) => (
+                        <button type="button" onClick={() => onChange(transaction, undefined)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-helper ${focus ? "bg-light-5" : ""}`}>
+                            {t("walletView.noCategory")}
+                            {isUncategorized && <Check className="h-4 w-4" />}
+                        </button>
+                    )}
+                </MenuItem>
+                {options.map((option) => (
+                    <MenuItem key={option.id}>
+                        {({ focus }) => (
+                            <button type="button" onClick={() => onChange(transaction, option.id)} className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${focus ? "bg-light-5" : ""}`}>
+                                <span className="truncate" style={{ color: option.color }}>{getCategoryLabel(option.name, t)}</span>
+                                {transaction.categoryId === option.id && <Check className="h-4 w-4" style={{ color: option.color }} />}
+                            </button>
+                        )}
+                    </MenuItem>
+                ))}
+            </MenuItems>
+        </Menu>
+    );
+};
 
 export const TransactionsTable = ({
     transactions,
     isLoading,
+    isLoadingMore = false,
     query,
+    sort = "date,desc",
     currency = "USD",
     showCategory = true,
-    showRegisteredBy = true,
     onEdit,
     onDelete,
     onDuplicate,
     actionsDisabled = false,
 }: TransactionsTableProps) => {
     const { t } = useTranslation();
+    const groups = groupTransactionsByDay(transactions, sort.endsWith(",asc") ? "asc" : "desc");
+    const { data: categoryResponse } = useGetCategories();
+    const categories = categoryResponse?.data ?? [];
+    const updateExpense = usePutExpense();
+    const updateIncome = usePutIncome();
+    const [updatingCategoryId, setUpdatingCategoryId] = useState<string | null>(null);
+    const updateCategory = async (transaction: Transaction, categoryId?: string) => {
+        if ((transaction.categoryId ?? undefined) === categoryId) return;
+        setUpdatingCategoryId(transaction.id);
+        const payload = {
+            title: transaction.title,
+            description: transaction.description ?? undefined,
+            amount: Math.abs(transaction.amount),
+            date: transaction.date,
+            walletId: transaction.walletId,
+            source: transaction.source,
+            ...(categoryId ? { categoryId } : {}),
+        };
+        try {
+            if (transaction.type === "INCOME") await updateIncome.mutateAsync({ id: transaction.id, data: payload });
+            else await updateExpense.mutateAsync({ id: transaction.id, data: payload });
+            toast.success(t("walletView.categoryUpdated"));
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t("common.operationError")));
+        } finally {
+            setUpdatingCategoryId(null);
+        }
+    };
 
-    if (isLoading) {
-        return (
-            <>
-                <section className="flex flex-col @5xl:hidden">
-                    {Array.from({ length: 6 }).map((_, index) => (
-                        <WalletItemSkeleton
-                            key={index}
-                            className="px-4 sm:px-7"
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1 space-y-2">
-                                    <SkeletonText className="h-4 w-28 sm:w-36" />
-                                    {showRegisteredBy ? (
-                                        <div className="flex items-center gap-2">
-                                            <SkeletonText className="h-6 w-6 rounded-full" />
-                                            <SkeletonText className="h-3 w-28" />
-                                        </div>
-                                    ) : (
-                                        <SkeletonText className="h-3 w-20" />
-                                    )}
-                                </div>
-                                <div className="flex shrink-0 items-center gap-2">
-                                    <SkeletonText className="h-4 w-16" />
-                                    <SkeletonText className="size-5" />
-                                </div>
-                            </div>
-                        </WalletItemSkeleton>
-                    ))}
-                </section>
-
-                <div className="hidden @5xl:block">
-                    <table className="w-full table-fixed">
-                        <thead>
-                            <tr>
-                                <th className={tableHeaderClass}>
-                                    {t("walletView.transaction")}
-                                </th>
-                                {showRegisteredBy ? (
-                                    <th className={tableHeaderClass}>
-                                        {t("walletView.registeredBy")}
-                                    </th>
-                                ) : null}
-                                {showCategory ? (
-                                    <th className={tableHeaderClass}>
-                                        {t("walletView.category")}
-                                    </th>
-                                ) : null}
-                                <th className={tableHeaderClass}>
-                                    {t("walletView.source")}
-                                </th>
-                                <th className={tableHeaderClass}>
-                                    {t("walletView.date")}
-                                </th>
-                                <th
-                                    className={`${tableHeaderClass} text-right`}
-                                >
-                                    {t("walletView.amount")}
-                                </th>
-                                <th className={`${tableHeaderClass} w-12`}>
-                                    <span className="sr-only">
-                                        {t("transactions.actions")}
-                                    </span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {Array.from({ length: 6 }).map((_, index) => (
-                                <tr key={index}>
-                                    <td className={tableCellClass}>
-                                        <SkeletonText className="h-4 w-36" />
-                                    </td>
-                                    {showRegisteredBy ? (
-                                        <td className={tableCellClass}>
-                                            <div className="flex items-center gap-2">
-                                                <SkeletonText className="h-8 w-8 rounded-full" />
-                                                <SkeletonText className="h-4 w-24" />
-                                            </div>
-                                        </td>
-                                    ) : null}
-                                    {showCategory ? (
-                                        <td className={tableCellClass}>
-                                            <SkeletonText className="h-4 w-20" />
-                                        </td>
-                                    ) : null}
-                                    <td className={tableCellClass}>
-                                        <SkeletonText className="h-5 w-18 rounded-full" />
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <SkeletonText className="h-4 w-20" />
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <SkeletonText className="ml-auto h-4 w-16" />
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <SkeletonText className="size-5" />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </>
-        );
-    }
+    if (isLoading) return <TransactionRowsSkeleton />;
 
     if (transactions.length === 0) {
         return (
-            <div className="h-full p-4 sm:p-7">
+            <div className="py-8">
                 <CustomEmptyState
-                    title={
-                        query.trim()
-                            ? t("walletView.searchResults")
-                            : t("transactions.noTransactions")
-                    }
-                    description={
-                        query.trim()
-                            ? t("walletView.searchHint")
-                            : t("transactions.walletEmptyHint")
-                    }
+                    title={query.trim() ? t("walletView.searchResults") : t("transactions.noTransactions")}
+                    description={query.trim() ? t("walletView.searchHint") : t("transactions.walletEmptyHint")}
                     Icon={Receipt}
                 />
             </div>
@@ -381,200 +247,103 @@ export const TransactionsTable = ({
     }
 
     return (
-        <>
-            {/* Mobile: stacked card rows */}
-            <section className="flex flex-col @5xl:hidden">
-                {transactions.map((tx) => {
-                    const amount = displayAmount(tx);
-                    const categoryLabel = hasCategory(tx)
-                        ? tx.categoryName || "—"
-                        : tx.counterpartWalletName || t("walletView.transfer");
-                    const categoryColor = hasCategory(tx)
-                        ? tx.categoryColor || "#64748B"
-                        : undefined;
+        <div className="min-w-0">
+            {groups.map((group) => {
+                const dayNet = getDayNet(group.transactions);
 
-                    return (
-                        <WalletItem key={tx.id} className="px-4 sm:px-7">
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-semibold text-light">
-                                        {tx.title}
-                                    </p>
-
-                                    <div className="mt-2 flex flex-col gap-1.5">
-                                        <div className="flex min-w-0 items-center gap-2">
-                                            {showRegisteredBy ? (
-                                                <>
-                                                    <ContributorAvatar
-                                                        transaction={tx}
-                                                        sizeClassName="h-6 w-6"
-                                                        textClassName="text-[9px]"
-                                                    />
-                                                    <span className="truncate text-xs text-helper">
-                                                        {getContributorDisplayName(
-                                                            tx,
-                                                        )}
-                                                    </span>
-                                                    <span className="shrink-0 text-xs text-label">
-                                                        ·{" "}
-                                                        {formatMonthYear(
-                                                            tx.date,
-                                                        )}
-                                                    </span>
-                                                </>
-                                            ) : (
-                                                <span className="shrink-0 text-xs text-label">
-                                                    {formatMonthYear(tx.date)}
-                                                </span>
-                                            )}
-                                        </div>
-                                        {showCategory ? (
-                                            hasCategory(tx) ? (
-                                                <span
-                                                    className="w-fit max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-medium"
-                                                    style={{
-                                                        backgroundColor: `${categoryColor}22`,
-                                                        color: categoryColor,
-                                                    }}
-                                                >
-                                                    {categoryLabel}
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex w-fit items-center gap-1 text-xs text-helper">
-                                                    <ArrowLeftRight className="h-3 w-3" />
-                                                    {categoryLabel}
-                                                </span>
-                                            )
-                                        ) : null}
-                                        <span className="w-fit">
-                                            <TransactionSourceBadge source={tx.source} />
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex shrink-0 items-start gap-1">
-                                    <p
-                                        className={`pt-0.5 text-right text-sm font-semibold tabular-nums ${getTransactionAmountClassName(
-                                            tx.type,
-                                            amount,
-                                        )}`}
-                                    >
-                                        {formatCurrency(amount, currency)}
-                                    </p>
-
-                                    <TransactionActionsMenu
-                                        transaction={tx}
-                                        actionsDisabled={actionsDisabled}
-                                        onEdit={onEdit}
-                                        onDelete={onDelete}
-                                        onDuplicate={onDuplicate}
-                                    />
-                                </div>
-                            </div>
-                        </WalletItem>
-                    );
-                })}
-            </section>
-
-            {/* Desktop: real table so columns hide cleanly */}
-            <div className="hidden @5xl:block">
-                <table className="w-full table-fixed">
-                    <thead>
-                        <tr>
-                            <th className={tableHeaderClass}>
-                                {t("walletView.transaction")}
-                            </th>
-                            {showRegisteredBy ? (
-                                <th className={tableHeaderClass}>
-                                    {t("walletView.registeredBy")}
-                                </th>
-                            ) : null}
-                            {showCategory ? (
-                                <th className={tableHeaderClass}>
-                                    {t("walletView.category")}
-                                </th>
-                            ) : null}
-                            <th className={tableHeaderClass}>
-                                {t("walletView.source")}
-                            </th>
-                            <th className={tableHeaderClass}>
-                                {t("walletView.date")}
-                            </th>
-                            <th className={`${tableHeaderClass} text-right`}>
-                                {t("walletView.amount")}
-                            </th>
-                            <th className={`${tableHeaderClass} w-14`}>
-                                <span className="sr-only">
-                                    {t("transactions.actions")}
-                                </span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {transactions.map((tx) => {
-                            const amount = displayAmount(tx);
+                return (
+                    <section key={group.dayKey} className="mb-5">
+                    <h3 className="flex items-center justify-between gap-3 border-b border-light-10 px-1 py-2 text-sm font-semibold text-light">
+                        <span>{formatHistoryDayLabel(group.date)}</span>
+                        <span className={`shrink-0 tabular-nums ${dayNet < 0 ? "text-danger" : dayNet > 0 ? "text-info" : "text-helper"}`}>
+                            {`${dayNet > 0 ? "+" : dayNet < 0 ? "−" : ""}${formatCurrency(Math.abs(dayNet), currency)}`}
+                        </span>
+                    </h3>
+                    <ul className="flex flex-col">
+                        {group.transactions.map((transaction) => {
+                            const amount = displayAmount(transaction);
+                            const title = transaction.title.trim().toLowerCase() === "quick expense"
+                                ? t("walletView.quickExpense")
+                                : transaction.title;
+                            const category = hasCategory(transaction)
+                                ? transaction.categoryName
+                                    ? getCategoryLabel(transaction.categoryName, t)
+                                    : t("walletView.noCategory")
+                                : transaction.counterpartWalletName || t("walletView.transfer");
+                            const hasNamedCategory = hasCategory(transaction) && Boolean(transaction.categoryName);
+                            const categoryColor = hasNamedCategory ? transaction.categoryColor || "#64748B" : "#64748b";
+                            const noCategory = hasCategory(transaction) && !transaction.categoryName;
+                            const categoryMark = noCategory ? "?" : transaction.categoryIcon ? null : category.slice(0, 1).toLocaleUpperCase();
 
                             return (
-                                <tr
-                                    key={tx.id}
-                                    className="transition-colors hover:bg-secondary/40"
-                                >
-                                    <td className={tableCellClass}>
-                                        <p className="truncate text-sm font-semibold text-light">
-                                            {tx.title}
-                                        </p>
-                                    </td>
-                                    {showRegisteredBy ? (
-                                        <td className={tableCellClass}>
-                                            <TransactionContributorCell
-                                                transaction={tx}
-                                            />
-                                        </td>
-                                    ) : null}
-                                    {showCategory ? (
-                                        <td className={tableCellClass}>
-                                            <TransactionCategoryCell
-                                                transaction={tx}
-                                            />
-                                        </td>
-                                    ) : null}
-                                    <td className={tableCellClass}>
-                                        <TransactionSourceBadge source={tx.source} />
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <p className="truncate text-sm text-helper">
-                                            {formatMonthYear(tx.date)}
-                                        </p>
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <p
-                                            className={`text-right text-sm font-semibold tabular-nums ${getTransactionAmountClassName(
-                                                tx.type,
-                                                amount,
-                                            )}`}
+                                <li key={transaction.id}>
+                                    <article
+                                        role="button"
+                                        tabIndex={onEdit ? 0 : -1}
+                                        onClick={() => onEdit?.(transaction)}
+                                        onKeyDown={(event) => {
+                                            if (event.target !== event.currentTarget) return;
+                                            if (event.key === "Enter" || event.key === " ") {
+                                                event.preventDefault();
+                                                onEdit?.(transaction);
+                                            }
+                                        }}
+                                        className="group grid min-h-[52px] cursor-pointer grid-cols-[32px_minmax(0,1fr)_auto_32px] items-center gap-x-3 border-b border-light-5 px-2 py-2 text-left transition-colors hover:bg-light-5/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 last:border-b-0 md:grid-cols-[32px_minmax(0,1fr)_minmax(100px,180px)_112px_32px]"
+                                    >
+                                        <div
+                                            className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+                                            style={{ backgroundColor: `color-mix(in srgb, ${categoryColor} 15%, transparent)`, color: categoryColor }}
                                         >
+                                            {categoryMark ?? <CategoryIcon icon={transaction.categoryIcon} className="size-4" />}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex min-w-0 items-center gap-1.5">
+                                                <h4 className="truncate text-sm font-medium text-light">{title}</h4>
+                                                <TransactionSourceIcon source={transaction.source} />
+                                            </div>
+                                            {showCategory && transaction.type !== "TRANSFER" ? (
+                                                <EditableCategory
+                                                    transaction={transaction}
+                                                    categoryLabel={category}
+                                                    color={categoryColor}
+                                                    categories={categories}
+                                                    isSaving={updatingCategoryId === transaction.id}
+                                                    onChange={(item, categoryId) => void updateCategory(item, categoryId)}
+                                                    className="mt-0.5 md:hidden"
+                                                />
+                                            ) : transaction.type === "TRANSFER" ? <div className="mt-0.5 truncate text-xs text-helper md:hidden">{category}</div> : null}
+                                        </div>
+                                        <div className="hidden min-w-0 md:block">
+                                            {showCategory && hasNamedCategory ? (
+                                                <EditableCategory transaction={transaction} categoryLabel={category} color={categoryColor} categories={categories} isSaving={updatingCategoryId === transaction.id} onChange={(item, categoryId) => void updateCategory(item, categoryId)} />
+                                            ) : showCategory && noCategory ? (
+                                                <EditableCategory transaction={transaction} categoryLabel={t("walletView.noCategory")} color={categoryColor} categories={categories} isSaving={updatingCategoryId === transaction.id} onChange={(item, categoryId) => void updateCategory(item, categoryId)} />
+                                            ) : showCategory && transaction.type === "TRANSFER" ? (
+                                                <span className="truncate text-xs text-helper">{category}</span>
+                                            ) : !showCategory && transaction.counterpartWalletName ? (
+                                                <span className="truncate text-xs text-helper">{transaction.counterpartWalletName}</span>
+                                            ) : null}
+                                        </div>
+                                        <p className={`shrink-0 whitespace-nowrap text-right text-sm font-semibold tabular-nums md:col-start-4 ${getTransactionAmountClassName(transaction.type, amount)}`}>
                                             {formatCurrency(amount, currency)}
                                         </p>
-                                    </td>
-                                    <td className={tableCellClass}>
-                                        <div className="flex justify-end">
+                                        <div className="col-start-4 row-start-1 shrink-0 md:col-start-5" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                                             <TransactionActionsMenu
-                                                transaction={tx}
-                                                actionsDisabled={
-                                                    actionsDisabled
-                                                }
-                                                onEdit={onEdit}
+                                                transaction={transaction}
+                                                actionsDisabled={actionsDisabled}
                                                 onDelete={onDelete}
                                                 onDuplicate={onDuplicate}
                                             />
                                         </div>
-                                    </td>
-                                </tr>
+                                    </article>
+                                </li>
                             );
                         })}
-                    </tbody>
-                </table>
-            </div>
-        </>
+                    </ul>
+                    </section>
+                );
+            })}
+            {isLoadingMore && <TransactionRowsSkeleton />}
+        </div>
     );
 };

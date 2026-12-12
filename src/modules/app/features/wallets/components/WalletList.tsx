@@ -9,7 +9,7 @@ import { WalletItemSkeleton } from "./WalletItemSkeleton";
 import type { Wallet as WalletModel } from "@/modules/app/interfaces/Wallet";
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
-import { formatMonthYear } from "@/utils/formatters/formatMonthYear";
+import { formatWalletDate } from "@/utils/formatters/formatWalletDate";
 
 interface WalletListProps {
     wallets: WalletModel[];
@@ -57,17 +57,14 @@ export const WalletList = ({
                                 <p className="mt-2 truncate text-xs text-label sm:hidden">
                                     {wallet.currency}
                                     {" · "}
-                                    {formatMonthYear(wallet.createdAt)}
+                                    {formatWalletDate(wallet.createdAt)}
                                 </p>
                             </div>
 
-                            <p className="hidden flex-1 truncate text-center text-sm text-helper sm:block">
-                                {wallet.currency}
-                            </p>
-
-                            <p className="hidden flex-1 truncate text-center text-sm text-helper sm:block">
-                                {formatMonthYear(wallet.createdAt)}
-                            </p>
+                            <div className="hidden min-w-0 flex-[1.4] items-center gap-6 text-sm text-helper sm:flex">
+                                <p className="w-14 shrink-0 text-left">{wallet.currency}</p>
+                                <p className="min-w-0 flex-1 text-left">{formatWalletDate(wallet.createdAt)}</p>
+                            </div>
 
                             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                                 <p className="text-right text-sm font-semibold tabular-nums text-info">

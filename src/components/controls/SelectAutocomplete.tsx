@@ -26,6 +26,7 @@ interface SelectAutoCompleteProps<T> {
     disabled?: boolean;
     allowCreate?: boolean;
     showSearchIcon?: boolean;
+    showDropdownButton?: boolean;
     /** When false, shows `data` as-is (useful for remote search). Default true. */
     filterLocally?: boolean;
     /**
@@ -43,7 +44,7 @@ const inputClassNameWithIcon =
     "w-full rounded-xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] pl-10 pr-10 text-sm text-light shadow-sm transition-colors placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 const inputClassNameWithoutIcon =
-    "w-full rounded-xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] px-4 pr-10 text-sm text-light shadow-sm transition-colors placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
+    "w-full rounded-xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] px-4 text-sm text-light shadow-sm transition-colors placeholder:text-placeholder focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50";
 
 const floatingOptionsClassName =
     "z-50 mt-2 max-h-60 w-[var(--input-width)] overflow-auto rounded-xl border border-light-10 bg-surface-hard p-1.5 text-sm shadow-xl empty:invisible";
@@ -68,6 +69,7 @@ export const SelectAutoComplete = <T,>({
     disabled = false,
     allowCreate = false,
     showSearchIcon = true,
+    showDropdownButton = true,
     filterLocally = true,
     portal = true,
     compact = false,
@@ -130,13 +132,16 @@ export const SelectAutoComplete = <T,>({
                     id={idSelect}
                     placeholder={resolvedPlaceholder}
                     displayValue={() => inputDisplayValue}
-                    className={`${compact ? "h-10" : "h-11"} ${showSearchIcon ? inputClassNameWithIcon : inputClassNameWithoutIcon}`}
+                    autoComplete="off"
+                    className={`${compact ? "h-10" : "h-11"} ${showSearchIcon ? inputClassNameWithIcon : inputClassNameWithoutIcon} ${showDropdownButton ? "pr-10" : "pr-4"}`}
                     onChange={handleInputChange}
                 />
 
-                <ComboboxButton className="absolute inset-y-0 right-0 flex items-center rounded-r-xl px-3 text-helper transition-colors hover:text-light">
-                    <ChevronDown className="size-4" aria-hidden="true" />
-                </ComboboxButton>
+                {showDropdownButton ? (
+                    <ComboboxButton className="absolute inset-y-0 right-0 flex items-center rounded-r-xl px-3 text-helper transition-colors hover:text-light">
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                    </ComboboxButton>
+                ) : null}
 
                 <ComboboxOptions
                     {...(portal

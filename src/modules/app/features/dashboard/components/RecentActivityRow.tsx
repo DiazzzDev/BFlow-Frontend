@@ -23,12 +23,12 @@ export const RecentActivityRow = ({
     const categoryColor = activity.categoryColor ?? "#64748B";
 
     return (
-        <li className="border-b border-light-10 last:border-b-0">
+        <li className="relative after:absolute after:bottom-0 after:left-16 after:right-0 after:h-px after:bg-white/[0.05] last:after:hidden">
             <button
                 type="button"
                 data-testid="recent-activity-row"
                 onClick={() => onClick(activity)}
-                className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-2.5 text-left transition-colors hover:bg-light-5 sm:gap-3 sm:px-2"
+                className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg p-2.5 text-left transition-colors hover:bg-white/[0.03] sm:gap-3 sm:px-2"
             >
                 {/* Category icon */}
                 <div

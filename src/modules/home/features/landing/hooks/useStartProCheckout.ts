@@ -5,11 +5,11 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/auth/authStore";
 import { useGetPlans } from "./useGetPlans";
 
-export const useStartProCheckout = () => {
+export const useStartProCheckout = (options: { fetchPlansOnMount?: boolean } = {}) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const authStatus = useAuthStore((state) => state.authStatus);
-    const { data: plansResponse, refetch } = useGetPlans();
+    const { data: plansResponse, refetch } = useGetPlans(options.fetchPlansOnMount ?? true);
 
     return async (billingPeriod: "MONTHLY" | "YEARLY" = "MONTHLY") => {
         const cachedPlans = Array.isArray(plansResponse?.data) ? plansResponse.data : [];

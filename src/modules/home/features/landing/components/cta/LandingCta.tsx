@@ -54,7 +54,7 @@ export const LandingCta = () => {
               onClick={() => {
                 void handleProClick();
               }}
-              className="group flex h-full min-h-52 w-full flex-col justify-between rounded-[inherit] bg-transparent p-7 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:min-h-56 lg:min-h-0"
+              className="group flex h-full min-h-52 w-full cursor-pointer flex-col justify-between rounded-[inherit] bg-transparent p-7 text-left transition-transform duration-300 ease-out hover:scale-[1.01] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary sm:min-h-56 lg:min-h-0"
             >
               <span className="flex items-start justify-between gap-4">
                 <span className="text-xl font-semibold leading-tight text-light">

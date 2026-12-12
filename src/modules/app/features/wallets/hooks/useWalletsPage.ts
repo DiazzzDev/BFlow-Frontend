@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { isWalletTypeFilter, type WalletTypeFilter } from "../utils/filters";
@@ -13,6 +13,8 @@ import type { Transaction } from "@/modules/app/interfaces/Transaction";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePaginationParams } from "@/hooks/usePaginationParams";
 
+const WALLET_HISTORY_ROW_HEIGHT = 88;
+
 export const useWalletsPage = () => {
     // URL filters + pagination (query is debounced before hitting the API)
     const [params] = useSearchParams();
@@ -23,6 +25,8 @@ export const useWalletsPage = () => {
         ? walletTypeParam
         : "MINE";
     const { apiPage, limit } = usePaginationParams();
+    const [historyPageSize, setHistoryPageSize] = useState(6);
+    const historyViewportRef = useRef<HTMLDivElement>(null);
 
     // Wallets list, recent history, invitations, and duplicate action
     const { isLoading: isLoadingWallets, data: walletData } = useGetWallets(
@@ -31,7 +35,7 @@ export const useWalletsPage = () => {
         apiPage,
         limit,
     );
-    const { isLoading: isLoadingHistory, data: historyData } = useGetHistory();
+    const { isLoading: isLoadingHistory, data: historyData } = useGetHistory(historyPageSize);
     const { data: invitationsResponse } = useGetWalletInvitations();
     const { duplicateTransaction, isPending: isDuplicating } =
         useDuplicateTransaction();
@@ -68,6 +72,27 @@ export const useWalletsPage = () => {
         void duplicateTransaction(transaction);
     };
 
+    // Request only enough transactions to fill the visible desktop panel.
+    useEffect(() => {
+        const viewport = historyViewportRef.current;
+        if (!viewport) {
+            return;
+        }
+
+        const updatePageSize = () => {
+            if (viewport.clientHeight <= 0) {
+                return;
+            }
+            const rowsThatFit = Math.max(1, Math.floor(viewport.clientHeight / WALLET_HISTORY_ROW_HEIGHT));
+            setHistoryPageSize((currentSize) => currentSize === rowsThatFit ? currentSize : rowsThatFit);
+        };
+
+        updatePageSize();
+        const observer = new ResizeObserver(updatePageSize);
+        observer.observe(viewport);
+        return () => observer.disconnect();
+    }, []);
+
     // Panel open/close helpers
     const openCreateModal = () => setIsModalOpen(true);
     const closeCreateModal = () => setIsModalOpen(false);
@@ -100,6 +125,8 @@ export const useWalletsPage = () => {
         numberOfElements,
         isLoadingWallets,
         history,
+        historyPageSize,
+        historyViewportRef,
         isLoadingHistory,
         pendingInvitationsCount,
         ownerLabel,

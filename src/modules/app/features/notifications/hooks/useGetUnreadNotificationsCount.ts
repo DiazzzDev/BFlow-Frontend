@@ -4,13 +4,13 @@ import { getUnreadNotificationsCount } from "../notifications.service";
 
 import { useAuthStore } from "@/auth/authStore";
 
-export const useGetUnreadNotificationsCount = () => {
+export const useGetUnreadNotificationsCount = (enabled = true) => {
     const user = useAuthStore((state) => state.user);
 
     return useQuery({
         queryKey: ["notifications-unread-count"],
         queryFn: () => getUnreadNotificationsCount(),
-        enabled: !!user,
+        enabled: enabled && !!user,
         staleTime: 1000 * 60 * 5,
     });
 };

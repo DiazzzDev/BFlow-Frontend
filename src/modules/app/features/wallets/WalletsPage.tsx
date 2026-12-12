@@ -19,6 +19,8 @@ import { PaginationSelect } from "@/components/PaginationSelect";
 import { SearchInput } from "@/components/controls/SearchInput";
 import { Button } from "@/components/controls/Button";
 import { TabFilter } from "@/components/controls/TabFilter";
+import { AppPage } from "@/modules/app/components/AppPage";
+import { PageHeader } from "@/modules/app/components/PageHeader";
 
 export const WalletsPage = () => {
     const { t } = useTranslation();
@@ -26,10 +28,30 @@ export const WalletsPage = () => {
     const walletTabs = WALLETS_TYPE_TABS.map((tab) => ({ ...tab, label: t(tab.value === "MINE" ? "wallets.mine" : "wallets.shared") }));
 
     return (
-        <div className="flex h-full min-h-0 flex-col @3xl:flex-row">
-            <section className="flex min-h-0 flex-1 flex-col px-4 py-5 sm:px-6">
-                <div className="mb-5 flex flex-col justify-between gap-3 @6xl:flex-row">
-                    <div className="flex flex-1 flex-wrap items-center gap-5">
+        <AppPage className="flex flex-col">
+            <PageHeader
+                title={t("nav.wallets")}
+                action={(
+                    <>
+                        <WalletInvitationsButton
+                            count={page.pendingInvitationsCount}
+                            onClick={page.openInvitations}
+                            className="w-full sm:w-auto"
+                        />
+                        <Button
+                            type="button"
+                            onClick={page.openCreateModal}
+                            text={t("wallets.create")}
+                            className="w-full sm:w-auto"
+                        />
+                    </>
+                )}
+            />
+
+            <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <section className="flex min-w-0 flex-col">
+                <div className="mb-5 flex flex-col justify-between gap-3 lg:flex-row">
+                    <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                         <SearchInput
                             id="txtSearch"
                             placeholder={t("wallets.search")}
@@ -39,37 +61,20 @@ export const WalletsPage = () => {
                             options={walletTabs}
                             selected={page.walletType}
                             keyFilter="walletType"
-                            responsive="stretch"
+                            responsive="scroll"
                         />
                     </div>
 
-                    <div className="flex flex-col gap-3 @md:flex-row @md:flex-wrap @md:items-center">
-                        <WalletInvitationsButton
-                            count={page.pendingInvitationsCount}
-                            onClick={page.openInvitations}
-                            className="w-full @md:w-auto"
-                        />
-
-                        <div className="grid w-full grid-cols-1 gap-2 @[22rem]:grid-cols-2 @3xl:flex @3xl:w-auto">
-                            <button
-                                type="button"
-                                onClick={page.openHistory}
-                                className="w-full cursor-pointer rounded-lg border border-light-10 px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5 @3xl:hidden"
-                            >
-                                {t("wallets.history")}
-                            </button>
-
-                            <Button
-                                type="button"
-                                onClick={page.openCreateModal}
-                                text={t("wallets.create")}
-                                className="w-full @3xl:w-auto"
-                            />
-                        </div>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={page.openHistory}
+                        className="w-full cursor-pointer rounded-xl bg-white/[0.04] px-4 py-2.5 text-sm font-medium text-light transition-colors hover:bg-white/[0.08] lg:hidden"
+                    >
+                        {t("wallets.history")}
+                    </button>
                 </div>
 
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div className="flex min-h-0 flex-1 flex-col">
                     <WalletList
                         wallets={page.wallets}
                         isLoading={page.isLoadingWallets}
@@ -92,28 +97,31 @@ export const WalletsPage = () => {
                 )}
             </section>
 
-            <aside className="hidden min-h-0 w-80 shrink-0 flex-col border-l border-light-10 @3xl:flex @5xl:w-96">
+            <aside className="app-list-surface hidden min-h-0 min-w-0 flex-col rounded-2xl border border-white/[0.05] p-4 lg:flex">
                 <WalletsHistoryPanel
                     history={page.history}
                     isLoading={page.isLoadingHistory}
                     actionsDisabled={page.isDuplicating}
+                    skeletonCount={page.historyPageSize}
+                    viewportRef={page.historyViewportRef}
                     onViewDetails={page.handleViewDetails}
                     onDuplicate={page.handleDuplicate}
                 />
             </aside>
+            </div>
 
             <button
                 type="button"
                 aria-label={t("wallets.closeHistory")}
                 onClick={page.closeHistory}
-                className={`fixed inset-0 z-40 bg-surface-hard/70 transition-opacity @3xl:hidden ${
+                className={`fixed inset-0 z-40 bg-surface-hard/70 transition-opacity lg:hidden ${
                     page.isHistoryOpen
                         ? "opacity-100"
                         : "pointer-events-none opacity-0"
                 }`}
             />
             <aside
-                className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-light-10 bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out @3xl:hidden ${
+                className={`fixed inset-y-0 right-0 z-50 flex w-full max-w-sm flex-col border-l border-light-10 bg-surface [background-image:var(--surface-gradient)] transition-transform duration-300 ease-out lg:hidden ${
                     page.isHistoryOpen ? "translate-x-0" : "translate-x-full"
                 }`}
             >
@@ -141,6 +149,7 @@ export const WalletsPage = () => {
                         history={page.history}
                         isLoading={page.isLoadingHistory}
                         actionsDisabled={page.isDuplicating}
+                        skeletonCount={page.historyPageSize}
                         onViewDetails={page.handleViewDetails}
                         onDuplicate={page.handleDuplicate}
                     />
@@ -152,6 +161,7 @@ export const WalletsPage = () => {
                 setIsModalOpen={page.setIsModalOpen}
                 title={t("wallets.newTitle")}
                 maxWidth="max-w-md"
+                showHeaderDivider={false}
             >
                 <WalletForm
                     key={page.isModalOpen ? "open" : "closed"}
@@ -174,6 +184,6 @@ export const WalletsPage = () => {
                 mode="view"
                 transaction={page.viewTransaction}
             />
-        </div>
+        </AppPage>
     );
 };

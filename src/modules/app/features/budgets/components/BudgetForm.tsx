@@ -239,6 +239,8 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                 selected={scope}
                 onChange={handleScopeChange}
                 ariaLabel={t("budgets.scopeLabel")}
+                appearance="classic"
+                fullWidth
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -373,6 +375,8 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                                 selected={field.value}
                                 onChange={field.onChange}
                                 ariaLabel={t("budgets.period")}
+                                appearance="classic"
+                                fullWidth
                             />
                         )}
                     />
@@ -400,7 +404,20 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
             <div className="flex flex-col gap-3">
                 <span className="text-sm font-medium text-light">{t("budgets.consumptionAlerts")}</span>
                 <div className="relative h-7">
-                    <div className="absolute top-1/2 right-2 left-2 h-2 -translate-y-1/2 rounded-full bg-linear-to-r from-success via-success to-danger" />
+                    <div className="absolute top-1/2 right-2 left-2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-light-10">
+                        <span
+                            className="absolute inset-y-0 left-0 rounded-l-full bg-success/55"
+                            style={{ width: `${thresholdWarning}%` }}
+                        />
+                        <span
+                            className="absolute inset-y-0 bg-warning/55"
+                            style={{ left: `${thresholdWarning}%`, width: `${thresholdCritical - thresholdWarning}%` }}
+                        />
+                        <span
+                            className="absolute inset-y-0 right-0 rounded-r-full bg-danger/50"
+                            style={{ left: `${thresholdCritical}%` }}
+                        />
+                    </div>
                     <input
                         aria-label={t("budgets.alert")}
                         type="range"
@@ -437,7 +454,7 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                     </span>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-warning/30 bg-warning/5 p-4">
+                    <div className="rounded-xl border border-light-10 bg-light-5 p-4">
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-sm font-semibold text-warning">{t("budgets.alert")}</span>
                             <span className="rounded-full bg-warning/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-warning">
@@ -464,11 +481,11 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                                     }
                                 }}
                                 onBlur={() => updateThresholdFromAmount(warningAmountInput, updateWarning)}
-                                className="h-10 border-warning/30 bg-surface-hard pl-7 font-semibold tabular-nums focus:border-warning"
+                                className="h-10 border-light-10 bg-surface-hard pl-7 font-semibold tabular-nums focus:border-warning"
                             />
                         </div>
                     </div>
-                    <div className="rounded-xl border border-danger/30 bg-danger/5 p-4">
+                    <div className="rounded-xl border border-light-10 bg-light-5 p-4">
                         <div className="flex items-center justify-between gap-3">
                             <span className="text-sm font-semibold text-danger">{t("budgets.critical")}</span>
                             <span className="rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-danger">
@@ -495,14 +512,14 @@ export const BudgetForm = ({ onSuccess }: BudgetFormProps) => {
                                     }
                                 }}
                                 onBlur={() => updateThresholdFromAmount(criticalAmountInput, updateCritical)}
-                                className="h-10 border-danger/30 bg-surface-hard pl-7 font-semibold tabular-nums focus:border-danger"
+                                className="h-10 border-light-10 bg-surface-hard pl-7 font-semibold tabular-nums focus:border-danger"
                             />
                         </div>
                     </div>
                 </div>
             </div>
 
-            <ModalActionFooter>
+            <ModalActionFooter showDivider={false}>
                 <Button
                     type="submit"
                     disabled={createBudget.isPending}

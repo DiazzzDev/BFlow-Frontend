@@ -8,17 +8,22 @@ import { useAuthStore } from "@/auth/authStore.ts";
 import { AccountPendingDeletion } from "@/auth/components/AccountPendingDeletion.tsx";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useTranslation } from "react-i18next";
+import { DashboardSkeleton } from "./features/dashboard/components/DashboardSkeleton";
 
-export const AppLayout = () => {
+interface AppLayoutProps {
+    isLoading?: boolean;
+}
+
+export const AppLayout = ({ isLoading = false }: AppLayoutProps) => {
     const [isNavOpen, setIsNavOpen] = useState(false);
     const menuTriggerRef = useRef<HTMLButtonElement>(null);
     const wasNavOpen = useRef(false);
     const { pathname } = useLocation();
     const { t } = useTranslation();
-    const { user } = useAuthStore();
+    const { user, authStatus } = useAuthStore();
     const closeNav = useCallback(() => setIsNavOpen(false), []);
     // Prefetch list + unread count for the whole authenticated shell
-    usePrefetchNotifications();
+    usePrefetchNotifications(!isLoading && authStatus === "authenticated");
 
     const isPendingDeletion = user?.status === "PENDING_DELETION";
 
@@ -55,15 +60,15 @@ export const AppLayout = () => {
     useDocumentTitle(documentTitle);
 
     return (
-        <div className="flex h-dvh overflow-hidden bg-surface-hard bg-[linear-gradient(135deg,var(--color-secondary-15)_0%,var(--color-surface-hard)_38%,var(--color-surface-hard)_100%)]">
+        <div className="app-shell flex h-dvh overflow-hidden">
             <Navbar isOpen={isNavOpen} onClose={closeNav} />
             <section className="flex min-w-0 flex-1 flex-col">
-                <Header menuButtonRef={menuTriggerRef} onOpenNav={() => setIsNavOpen(true)} />
+                <Header menuButtonRef={menuTriggerRef} onOpenNav={() => setIsNavOpen(true)} isLoading={isLoading} />
                 <div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-                    <Outlet />
+                    {isLoading ? <DashboardSkeleton /> : <Outlet />}
                 </div>
             </section>
-            {isPendingDeletion && (
+            {!isLoading && isPendingDeletion && (
                 <AccountPendingDeletion />
             )}
         </div>

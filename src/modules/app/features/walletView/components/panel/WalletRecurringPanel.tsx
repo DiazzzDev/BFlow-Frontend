@@ -9,12 +9,14 @@ import { RECURRING_FREQUENCY_OPTIONS } from "@/modules/app/interfaces/Periodicit
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
 import { getTransactionAmountClassName } from "@/utils/getTransactionAmountClassName";
+import { capitalizeDateLabel } from "@/utils/formatters/capitalizeDateLabel";
 import { Badge } from "@/components/controls/Badge";
 import type { Transaction } from "@/modules/app/interfaces/Transaction";
 import { getAllWalletTransactions } from "../../walletView.service";
 
 interface WalletRecurringPanelProps {
     recurring: Recurring[];
+    query: string;
     isLoading: boolean;
     currency: string;
     onSelectDate: (date: string, future: boolean) => void;
@@ -66,7 +68,7 @@ const occurrencesForMonth = (recurring: Recurring, month: Date) => {
     return dates;
 };
 
-export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectDate, onEditRecurring, walletId, onEditTransaction }: WalletRecurringPanelProps) => {
+export const WalletRecurringPanel = ({ recurring, query, isLoading, currency, onSelectDate, onEditRecurring, walletId, onEditTransaction }: WalletRecurringPanelProps) => {
     const { t, i18n } = useTranslation();
     const [type, setType] = useState<"ALL" | "EXPENSE" | "INCOME" | "TRANSFER">("ALL");
     const [frequency, setFrequency] = useState<"ALL" | RecurringFrequency>("ALL");
@@ -81,9 +83,11 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectD
 
     const filteredRecurring = useMemo(
         () => recurring.filter((item) =>
-            (type !== "TRANSFER" && (type === "ALL" || item.type === type)) && (frequency === "ALL" || item.frequency === frequency),
+            (type !== "TRANSFER" && (type === "ALL" || item.type === type)) &&
+            (frequency === "ALL" || item.frequency === frequency) &&
+            item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
         ),
-        [frequency, recurring, type],
+        [frequency, query, recurring, type],
     );
     const visibleRecurring = useMemo(
         () => filteredRecurring.filter((item) => visibleIds.size === 0 || visibleIds.has(item.id)),
@@ -113,13 +117,13 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectD
     const transactionsByDate = useMemo(() => {
         const prefix = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
         const map = new Map<string, Transaction[]>();
-        transactions.filter((transaction) => transaction.date.slice(0, 7) === prefix && (type === "ALL" || transaction.type === type))
+        transactions.filter((transaction) => transaction.date.slice(0, 7) === prefix && (type === "ALL" || transaction.type === type) && transaction.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
             .forEach((transaction) => {
                 const dateKey = transaction.date.slice(0, 10);
                 map.set(dateKey, [...(map.get(dateKey) ?? []), transaction]);
             });
         return map;
-    }, [month, transactions, type]);
+    }, [month, query, transactions, type]);
 
     const toggleVisibility = (id: string) => {
         setVisibleIds((current) => {
@@ -166,7 +170,7 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectD
                                         <input type="checkbox" checked={checked} onChange={() => toggleVisibility(item.id)} aria-label={item.title} className="size-4 cursor-pointer accent-primary" />
                                         <div className="min-w-0 flex-1">
                                             <button type="button" onClick={() => onEditRecurring(item)} className="block max-w-full truncate text-left text-sm font-medium text-light hover:text-primary">{item.title}</button>
-                                            <p className="text-xs text-helper">{RECURRING_FREQUENCY_OPTIONS.find((option) => option.value === item.frequency)?.label} · {t("walletView.nextOccurrence", { date: new Intl.DateTimeFormat(i18n.language === "es" ? "es-SV" : "en-US", { day: "numeric", month: "short" }).format(new Date(`${item.nextExecutionDate}T12:00:00`)) })}</p>
+                                            <p className="text-xs text-helper">{RECURRING_FREQUENCY_OPTIONS.find((option) => option.value === item.frequency)?.label} · {t("walletView.nextOccurrence", { date: capitalizeDateLabel(new Intl.DateTimeFormat(i18n.language === "es" ? "es-SV" : "en-US", { day: "numeric", month: "short" }).format(new Date(`${item.nextExecutionDate}T12:00:00`))) })}</p>
                                         </div>
                                         <span className={`text-xs font-semibold ${getTransactionAmountClassName(item.type, item.amount)}`}>{formatCurrency(item.amount, currency)}</span>
                                     </li>
@@ -182,7 +186,7 @@ export const WalletRecurringPanel = ({ recurring, isLoading, currency, onSelectD
                     <button type="button" aria-label={t("walletView.previousMonth")} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))} className="cursor-pointer p-2 text-helper transition-colors hover:text-light">
                         <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <h2 className="text-base font-semibold capitalize text-light">{new Intl.DateTimeFormat(i18n.language === "es" ? "es-SV" : "en-US", { month: "long", year: "numeric" }).format(month)}</h2>
+                    <h2 className="text-base font-semibold text-light">{capitalizeDateLabel(new Intl.DateTimeFormat(i18n.language === "es" ? "es-SV" : "en-US", { month: "long", year: "numeric" }).format(month))}</h2>
                     <button type="button" aria-label={t("walletView.nextMonth")} onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="cursor-pointer p-2 text-helper transition-colors hover:text-light">
                         <ChevronRight className="h-4 w-4" />
                     </button>

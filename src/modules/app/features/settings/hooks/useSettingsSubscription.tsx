@@ -8,6 +8,7 @@ import { useAuthStore } from "@/auth/authStore";
 import type { SubscriptionStatus, UserSubscription } from "@/auth/InternalUser";
 import { getActiveLanguage } from "@/i18n/i18n";
 import { formatCurrency } from "@/utils/formatters/formatCurrency";
+import { capitalizeDateLabel } from "@/utils/formatters/capitalizeDateLabel";
 
 const formatSubscriptionDate = (date: string | null | undefined, language: string): string | null => {
     if (!date) {
@@ -20,11 +21,12 @@ const formatSubscriptionDate = (date: string | null | undefined, language: strin
         return null;
     }
 
-    return new Intl.DateTimeFormat(language === "es" ? "es-SV" : "en-US", {
+    const label = new Intl.DateTimeFormat(language === "es" ? "es-SV" : "en-US", {
         day: "numeric",
         month: "long",
         year: "numeric",
     }).format(parsedDate);
+    return capitalizeDateLabel(label, language);
 };
 
 const getDaysRemaining = (date: string | null | undefined, now: number): number | null => {
@@ -104,7 +106,7 @@ export const useSettingsSubscription = () => {
         subscription?.billingAmount !== null
         && subscription?.billingAmount !== undefined
         && subscription.billingAmount > 0
-            ? formatCurrency(subscription.billingAmount, "USD", activeLanguage)
+            ? formatCurrency(subscription.billingAmount, "USD")
             : null;
     const canCancel =
         Boolean(subscription?.id)
@@ -125,7 +127,7 @@ export const useSettingsSubscription = () => {
             billingPeriod,
             billingAmount: item.billingAmount === null
                 ? null
-                : formatCurrency(item.billingAmount, "USD", activeLanguage),
+                : formatCurrency(item.billingAmount, "USD"),
             startsAt: formatSubscriptionDate(item.startsAt, activeLanguage),
             startsAtTimestamp: item.startsAt ? new Date(item.startsAt).getTime() : 0,
             endsAt: formatSubscriptionDate(item.endsAt, activeLanguage),

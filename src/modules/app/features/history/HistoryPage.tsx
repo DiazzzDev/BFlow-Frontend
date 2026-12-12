@@ -19,6 +19,8 @@ import { usePaginationParams } from "@/hooks/usePaginationParams";
 import { useUpdateSearchParams } from "@/hooks/useUpdateSearchParams";
 import { useGetWallets } from "../wallets/hooks/useGetWallets";
 import { useGetCategories } from "../settings/hooks/useGetCategories";
+import { AppPage } from "@/modules/app/components/AppPage";
+import { PageHeader } from "@/modules/app/components/PageHeader";
 
 const isTransactionType = (value: string | null): value is TransactionType =>
     value === "INCOME" || value === "EXPENSE" || value === "TRANSFER";
@@ -170,15 +172,11 @@ export const HistoryPage = () => {
     };
 
     return (
-        <div className="h-full min-h-0 overflow-y-auto px-4 py-6 sm:px-8">
-            <main className="mx-auto max-w-7xl">
-                <header className="mb-8">
-                    <h1 className="text-3xl font-semibold tracking-tight text-light">{t("history.title")}</h1>
-                    <p className="mt-1.5 text-base text-helper">{t("history.subtitle")}</p>
-                </header>
+        <AppPage>
+                <PageHeader title={t("history.title")} subtitle={t("history.subtitle")} />
 
                 <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(250px,0.9fr)_minmax(0,2.2fr)] lg:gap-7">
-                    <aside className="hidden min-w-0 self-start rounded-2xl border border-light-10 bg-surface-hard/50 p-5 lg:sticky lg:top-5 lg:block">
+                    <aside className="app-list-surface hidden min-w-0 self-start rounded-2xl border border-white/[0.05] p-5 lg:sticky lg:top-5 lg:block">
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="text-base font-semibold text-light">{t("history.filtersTitle")}</h2>
                             <button type="button" onClick={clearFilters} className="min-h-11 text-sm font-semibold text-primary">
@@ -213,7 +211,7 @@ export const HistoryPage = () => {
                             <div
                                 id="history-mobile-filters"
                                 hidden={!mobileFiltersOpen}
-                                className="mt-3 rounded-xl border border-light-10 bg-surface-hard/40 p-3.5 sm:p-4"
+                                className="app-list-surface mt-3 rounded-xl border border-white/[0.05] p-3.5 sm:p-4"
                             >
                                 <div className="mb-3 flex items-center justify-between">
                                     <h2 className="text-sm font-semibold text-light">{t("history.filtersTitle")}</h2>
@@ -250,7 +248,6 @@ export const HistoryPage = () => {
                     mode="view"
                     transaction={viewTransaction}
                 />
-            </main>
-        </div>
+        </AppPage>
     );
 };

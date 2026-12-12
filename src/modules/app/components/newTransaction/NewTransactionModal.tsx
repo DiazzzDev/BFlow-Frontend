@@ -73,6 +73,7 @@ export const NewTransactionModal = ({
             setIsModalOpen={setIsModalOpen}
             title={t(getTransactionModalTitle(mode, headingType), { defaultValue: getTransactionModalTitle(mode, headingType) })}
             maxWidth="max-w-2xl"
+            showHeaderDivider={false}
         >
             <NewTransactionModalContent
                 key={getTransactionModalContentKey(
@@ -179,6 +180,8 @@ const NewTransactionModalContent = ({
                     selected={activeType}
                     onChange={setActiveType}
                     ariaLabel={t("transactions.actions")}
+                    appearance="classic"
+                    fullWidth
                 />
             )}
 

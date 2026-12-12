@@ -14,27 +14,27 @@ const VARIANT_CLASSES: Record<
 > = {
     primary: {
         enabled:
-            "bg-primary text-white shadow-sm hover:bg-primary-dark active:scale-95",
+            "bg-linear-to-b from-primary to-primary-dark text-white [box-shadow:inset_0_1px_0_rgba(255,255,255,0.22)] hover:brightness-105 active:scale-[0.985]",
         disabled: "bg-primary-75 text-white shadow-none",
     },
     secondary: {
         enabled:
-            "border border-light-10 bg-surface [background-image:var(--surface-gradient)] text-light shadow-sm hover:bg-light-5 active:scale-95",
+            "border border-light-10 bg-surface [background-image:var(--surface-gradient)] text-light shadow-sm hover:bg-light-5 active:scale-[0.985]",
         disabled: "border border-light-10 bg-surface-75 text-light shadow-none",
     },
     outline: {
         enabled:
-            "border border-light-10 bg-transparent text-light hover:bg-light-5 active:scale-95",
+            "border border-light-10 bg-transparent text-light hover:bg-light-5 active:scale-[0.985]",
         disabled: "border border-light-10 bg-transparent text-helper opacity-50",
     },
     danger: {
         enabled:
-            "bg-danger text-white shadow-sm hover:bg-danger-dark active:scale-95",
+            "bg-danger text-white shadow-sm hover:bg-danger-dark active:scale-[0.985]",
         disabled: "bg-danger-75 text-white shadow-none",
     },
     ghost: {
         enabled:
-            "bg-transparent text-helper hover:text-light active:scale-95",
+            "bg-transparent text-helper hover:text-light active:scale-[0.985]",
         disabled: "bg-transparent text-helper opacity-50",
     },
 };
@@ -92,7 +92,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 )}
             </>
         );
-        const buttonClassName = `flex items-center justify-center gap-2 rounded-lg px-6 py-2 font-sans text-sm font-medium transition-all ${stateClasses} ${className}`;
+        const appButtonClass = variant === "primary" ? "app-button app-primary-button" : "app-button";
+        const buttonClassName = `flex items-center justify-center gap-2 rounded-lg px-6 py-2 font-sans text-sm font-medium transition-[transform,filter,background-color] duration-150 ${stateClasses} ${appButtonClass} ${className}`;
 
         if (to && !disabled) {
             return (

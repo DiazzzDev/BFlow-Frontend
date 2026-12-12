@@ -172,12 +172,12 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
     return (
         <>
         <section className={preview ? "flex w-full min-w-0 flex-col rounded-3xl border border-light-10 bg-surface/50 p-6 backdrop-blur-3xl sm:p-8" : dashboardCardClass}>
-            <div className="flex items-start justify-between gap-3">
+            <div className={`flex gap-3 ${preview ? "items-start justify-between" : "flex-col sm:flex-row sm:items-start sm:justify-between"}`}>
                 <p className={preview ? "text-2xl font-semibold tracking-tight text-light sm:text-3xl" : dashboardLabelClass}>{t("dashboard.quickRegister")}</p>
                 {wallets.length > 1 && !preview ? (
-                    <div className="flex max-w-[55%] items-center gap-1 text-xs text-helper">
-                        <label htmlFor="quick-register-wallet">{t("dashboard.walletLabel")}:</label>
-                        <Select id="quick-register-wallet" aria-label={t("dashboard.walletLabel")} value={defaultWallet?.id ?? ""} disabled={makeDefaultWallet.isPending} onChange={(event) => makeDefaultWallet.mutate(event.target.value)} className="min-w-0 max-w-40">
+                    <div className="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-2 text-xs text-helper sm:w-auto sm:max-w-[65%]">
+                        <label htmlFor="quick-register-wallet" className="whitespace-nowrap">{t("dashboard.walletLabel")}:</label>
+                        <Select id="quick-register-wallet" aria-label={t("dashboard.walletLabel")} value={defaultWallet?.id ?? ""} disabled={makeDefaultWallet.isPending} onChange={(event) => makeDefaultWallet.mutate(event.target.value)} className="min-w-0 sm:min-w-44">
                             {wallets.map((wallet) => <option key={wallet.id} value={wallet.id} disabled={wallet.role.toUpperCase() !== "OWNER"}>{wallet.name}</option>)}
                         </Select>
                     </div>
@@ -259,7 +259,9 @@ export const QuickRegisterCard = ({ preview = false, allowPreviewActions = false
                     type="submit"
                     disabled={isBusy || disableActions}
                     text={isPending ? t("dashboard.quickRegisterSaving") : quickType === "INCOME" ? t("dashboard.saveIncome") : t("dashboard.saveExpense")}
-                    className={`mt-4 h-11 w-full cursor-pointer rounded-lg text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${quickType === "INCOME" ? "!bg-info hover:!bg-info-dark" : "!bg-primary hover:!bg-primary-dark"}`}
+                    className={preview
+                        ? `mt-4 h-10 w-full cursor-pointer rounded-lg text-sm font-semibold text-white transition-transform duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${quickType === "INCOME" ? "!bg-linear-to-b !from-info !to-info-dark" : ""}`
+                        : `mt-4 h-10 w-full cursor-pointer rounded-lg text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60 ${quickType === "INCOME" ? "!bg-info hover:!bg-info-dark" : ""}`}
                 />
             </form>
         </section>

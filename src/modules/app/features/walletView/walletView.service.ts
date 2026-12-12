@@ -11,6 +11,33 @@ import {
 import { config } from "@/config/config";
 
 const walletsUrl = `${config.API_BASE_URL}/api/v1/wallets`;
+const csvImportUrl = `${config.API_BASE_URL}/api/v1/import/csv`;
+
+export interface CsvImportSummary {
+    totalRows: number;
+    successCount: number;
+    failureCount: number;
+    results: Array<{
+        row: number;
+        success: boolean;
+        type: string | null;
+        transactionId: string | null;
+        message: string | null;
+    }>;
+}
+
+export const importWalletTransactionsCsv = async (walletId: string, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    // The wallet is selected in the app, so CSV files do not need a wallet column.
+    formData.append("walletId", walletId);
+
+    return await apiRequest<ApiResponse<CsvImportSummary>>(
+        csvImportUrl,
+        { method: "POST", body: formData },
+        "No se pudo importar el archivo CSV",
+    );
+};
 
 const defaultApiOptions: RequestInit = {
     headers: { "Content-Type": "application/json" },
@@ -56,11 +83,13 @@ export const getWalletTransactions = async (
     {
         type,
         query,
+        sort = "date,desc",
         page = 0,
         size = 5,
     }: {
         type?: TransactionType;
         query?: string;
+        sort?: string;
         page?: number;
         size?: number;
     } = {},
@@ -76,6 +105,9 @@ export const getWalletTransactions = async (
 
     if (query?.trim()) {
         params.set("query", query.trim());
+    }
+    if (sort) {
+        params.set("sort", sort);
     }
 
     return await apiRequest<PaginatedListResponse<Transaction>>(
