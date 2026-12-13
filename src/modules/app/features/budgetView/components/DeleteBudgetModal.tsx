@@ -53,7 +53,7 @@ export const DeleteBudgetModal = ({
                         onClick={() => {
                             void onConfirm();
                         }}
-                        className="cursor-pointer rounded-lg bg-danger px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-danger-dark disabled:cursor-not-allowed disabled:opacity-50"
+                        className="cursor-pointer rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-danger-dark disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {isDeleting ? t("budgets.deleteLoading") : t("transactions.delete")}
                     </button>

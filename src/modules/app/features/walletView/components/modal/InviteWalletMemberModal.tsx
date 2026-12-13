@@ -54,6 +54,7 @@ export const InviteWalletMemberModal = ({
             }}
             title={t("wallets.inviteTitle")}
             maxWidth="max-w-md"
+            showHeaderDivider={false}
         >
             {/* Remount form/search state whenever the modal opens */}
             <InviteWalletMemberModalContent
@@ -131,8 +132,7 @@ const InviteWalletMemberModalContent = ({
             }}
         >
             <p className="text-sm text-helper">
-                La invitación se envía por correo electrónico. Puedes buscar por
-                nombre, pero al seleccionar se usará el correo de esa persona
+                {t("wallets.inviteSearchHint")}
                 {walletName ? (
                     <>
                         {" "}
@@ -150,7 +150,7 @@ const InviteWalletMemberModalContent = ({
                     render={({ field }) => (
                         <SelectAutoComplete<WalletCollaborator>
                             idSelect="inviteCollaborator"
-                            label={t("auth.email")}
+                            label={t("wallets.searchPerson")}
                             placeholder={
                                 isCollaboratorsLoading
                                     ? t("common.loading")
@@ -173,13 +173,18 @@ const InviteWalletMemberModalContent = ({
                             setQuery={(value) => {
                                 setCollaboratorQuery(value);
                                 field.onChange(value);
+                                setValue("invitedEmail", value, {
+                                    shouldDirty: true,
+                                    shouldValidate: true,
+                                });
                             }}
                             data={collaborators}
                             getKey={(collaborator) => collaborator.id}
                             getLabel={(collaborator) => collaborator.email}
                             filterLocally={false}
-                            portal={false}
-                            showSearchIcon={false}
+                            portal
+                            showSearchIcon
+                            showDropdownButton={false}
                             isOptionDisabled={(collaborator) =>
                                 collaborator.status.toUpperCase() !== "INVITABLE"
                             }
@@ -240,7 +245,7 @@ const InviteWalletMemberModalContent = ({
                 ) : null}
             </div>
 
-            <ModalActionFooter>
+            <ModalActionFooter showDivider={false}>
                 <Button
                     type="submit"
                     text={inviteMember.isPending ? t("wallets.inviteLoading") : t("walletView.invite")}

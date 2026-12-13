@@ -22,6 +22,8 @@ import { SettingsFooter } from "./components/SettingsFooter";
 
 import { useLogout } from "@/auth/hooks/useLogout";
 import { authService } from "@/auth/services/authService";
+import { AppPage } from "@/modules/app/components/AppPage";
+import { PageHeader } from "@/modules/app/components/PageHeader";
 
 export const SettingsPage = () => {
     const { t } = useTranslation();
@@ -85,18 +87,14 @@ export const SettingsPage = () => {
     }
 
     return (
-        <div className="h-full min-h-0 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-            <div className="mx-auto flex w-full max-w-270 flex-col gap-7 pb-8">
-                <header className={isMobileSectionOpen ? "hidden lg:block" : ""}>
-                    <h1 className="text-2xl font-semibold tracking-tight text-light sm:text-3xl">
-                        {t("settings.pageTitle")}
-                    </h1>
-                    <p className="mt-1.5 text-sm text-helper sm:text-base">
-                        {t("settings.pageDescription")}
-                    </p>
-                </header>
+        <AppPage className="flex flex-col">
+                <PageHeader
+                    title={t("settings.pageTitle")}
+                    subtitle={t("settings.pageDescription")}
+                    className={`mx-auto w-full max-w-[1080px] ${isMobileSectionOpen ? "hidden lg:flex" : ""} mb-7`}
+                />
 
-                <div className="grid gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
+                <div className="mx-auto grid w-full max-w-[1080px] gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
                     <div className={isMobileSectionOpen ? "hidden lg:block" : "block"}>
                         <SettingsNavigation
                             activeSection={activeSection}
@@ -106,7 +104,7 @@ export const SettingsPage = () => {
                             }}
                         />
                     </div>
-                    <main className={`min-w-0 ${isMobileSectionOpen ? "block" : "hidden lg:block"}`}>
+                    <section className={`min-w-0 ${isMobileSectionOpen ? "block" : "hidden lg:block"}`}>
                         <div className="mb-5 flex items-center gap-3 lg:hidden">
                             <button
                                 type="button"
@@ -131,7 +129,7 @@ export const SettingsPage = () => {
                                 {sectionContent[activeSection]}
                             </motion.div>
                         </AnimatePresence>
-                    </main>
+                    </section>
                 </div>
 
                 <EditProfileModal
@@ -150,8 +148,7 @@ export const SettingsPage = () => {
                     isOpen={isCancelSubscriptionModalOpen}
                     onClose={() => setIsCancelSubscriptionModalOpen(false)}
                 />
-                <SettingsFooter />
-            </div>
-        </div>
+                <SettingsFooter className="mx-auto w-full max-w-[1080px]" />
+        </AppPage>
     );
 };

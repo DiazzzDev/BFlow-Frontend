@@ -18,7 +18,6 @@ import { Input } from "@/components/controls/Input";
 import { Label } from "@/components/controls/Label";
 import { Select } from "@/components/controls/Select";
 import { Textarea } from "@/components/controls/Textarea";
-import { ToggleSwitch } from "@/components/controls/ToggleSwitch";
 import { ModalActionFooter } from "@/components/custom/ModalActionFooter";
 import type { TransactionType } from "@/modules/app/interfaces/Transaction";
 import {
@@ -29,6 +28,7 @@ import {
 import { formatterDecimal } from "@/utils/formatters/formatterDecimal";
 import { setApiValidationErrors } from "@/utils/api";
 import { getApiErrorMessage, getApiMessage } from "@/utils/api/apiMessage";
+import { formatLocalDateInput } from "@/utils/formatters/formatLocalDateInput";
 
 const createTransactionSchema = (t: TFunction) => z
     .object({
@@ -42,15 +42,6 @@ const createTransactionSchema = (t: TFunction) => z
         recurring: z.boolean(),
         recurrencePattern: z.enum(PERIODICITY_VALUES).nullable(),
         categoryId: z.string(),
-    })
-    .superRefine((values, context) => {
-        if (values.recurring && !values.recurrencePattern) {
-            context.addIssue({
-                code: "custom",
-                path: ["recurrencePattern"],
-                message: t("validation.recurrencePatternRequired"),
-            });
-        }
     });
 
 export type TransactionFormValues = z.infer<ReturnType<typeof createTransactionSchema>>;
@@ -58,7 +49,7 @@ type DatePreset = "today" | "yesterday" | "custom";
 const getDateInputValue = (daysOffset = 0) => {
     const date = new Date();
     date.setDate(date.getDate() + daysOffset);
-    return date.toISOString().slice(0, 10);
+    return formatLocalDateInput(date);
 };
 
 const getDefaultFormValues = (): TransactionFormValues => ({
@@ -129,10 +120,13 @@ export const TransactionForm = ({
         resolver: zodResolver(transactionSchema),
         defaultValues: { ...getDefaultFormValues(), ...initialValues },
     });
-    const recurring = useWatch({ control, name: "recurring" });
+    const recurrencePattern = useWatch({ control, name: "recurrencePattern" });
+    const recurring = Boolean(recurrencePattern);
+    const amountPresets = isIncome ? ["100", "250", "500", "1000"] : ["5", "10", "20", "100"];
 
     const onSubmit = async (formData: TransactionFormValues) => {
         const shouldIncludeAdvancedFields = isEditing || areAdvancedOptionsVisible;
+        const isRecurring = Boolean(formData.recurrencePattern);
         const payload = {
             title: formData.title,
             amount: Number(formData.amount),
@@ -141,8 +135,8 @@ export const TransactionForm = ({
             ...(formData.date ? { date: formData.date } : {}),
             ...(shouldIncludeAdvancedFields && {
                 ...(formData.description.trim() ? { description: formData.description.trim() } : {}),
-                recurring: formData.recurring,
-                recurrencePattern: formData.recurring ? formData.recurrencePattern : null,
+                recurring: isRecurring,
+                recurrencePattern: isRecurring ? formData.recurrencePattern : null,
                 ...(formData.categoryId ? { categoryId: formData.categoryId } : {}),
             }),
         };
@@ -184,7 +178,7 @@ export const TransactionForm = ({
     };
 
     const onInvalid = (formErrors: FieldErrors<TransactionFormValues>) => {
-        if (formErrors.description || formErrors.categoryId || formErrors.recurrencePattern) {
+        if (formErrors.description || formErrors.categoryId) {
             setAreAdvancedOptionsVisible(true);
         }
 
@@ -198,8 +192,8 @@ export const TransactionForm = ({
                 void handleSubmit(onSubmit, onInvalid)(event);
             }}
         >
-            <div className="flex gap-4">
-                <div className="flex flex-col gap-1 flex-1">
+            <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1">
                     <Label htmlFor={`${idPrefix}-title`}>{t("transactions.title")}</Label>
                     <Controller name="title" control={control} render={({ field }) => (
                         <Input id={`${idPrefix}-title`} placeholder={t(isIncome ? "transactions.incomeTitlePlaceholder" : "transactions.expenseTitlePlaceholder")} disabled={isDisabled} {...field} />
@@ -207,7 +201,7 @@ export const TransactionForm = ({
                     {errors.title && <span className="text-xs text-danger">{errors.title.message}</span>}
                 </div>
 
-                <div className="flex flex-col gap-1 flex-1">
+                <div className="flex flex-col gap-1">
                     <Label htmlFor={`${idPrefix}-amount`}>{t("transactions.amount")}</Label>
                     <Controller name="amount" control={control} render={({ field }) => (
                         <Input
@@ -227,35 +221,50 @@ export const TransactionForm = ({
                         />
                     )} />
                     {errors.amount && <span className="text-xs text-danger">{errors.amount.message}</span>}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                        {amountPresets.map((preset) => (
+                            <button
+                                key={preset}
+                                type="button"
+                                disabled={isDisabled}
+                                onClick={() => setValue("amount", preset, { shouldValidate: true })}
+                                className="rounded-full border border-light-10 px-3 py-1 text-xs text-light transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                ${Number(preset).toLocaleString("en-US")}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
             <div className="flex flex-col gap-1">
                 <Label htmlFor={`${idPrefix}-date`}>{t("transactions.date")}</Label>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]">
-                    <button
-                        type="button"
-                        disabled={isDisabled}
-                        onClick={() => {
-                            setValue("date", getDateInputValue());
-                            setDatePreset("today");
-                        }}
-                        className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${datePreset === "today" ? "border-primary bg-primary-15 text-primary" : "border-light-10 text-helper hover:border-light-25 hover:text-light"}`}
-                    >
-                        {t("dates.today")}
-                    </button>
-                    <button
-                        type="button"
-                        disabled={isDisabled}
-                        onClick={() => {
-                            setValue("date", getDateInputValue(-1));
-                            setDatePreset("yesterday");
-                        }}
-                        className={`cursor-pointer rounded-lg border px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${datePreset === "yesterday" ? "border-primary bg-primary-15 text-primary" : "border-light-10 text-helper hover:border-light-25 hover:text-light"}`}
-                    >
-                        {t("dates.yesterday")}
-                    </button>
-                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                            type="button"
+                            disabled={isDisabled}
+                            onClick={() => {
+                                setValue("date", getDateInputValue());
+                                setDatePreset("today");
+                            }}
+                            className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${datePreset === "today" ? "border-primary bg-primary-15 text-primary" : "border-light-10 text-helper hover:border-light-25 hover:text-light"}`}
+                        >
+                            {t("dates.today")}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={isDisabled}
+                            onClick={() => {
+                                setValue("date", getDateInputValue(-1));
+                                setDatePreset("yesterday");
+                            }}
+                            className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${datePreset === "yesterday" ? "border-primary bg-primary-15 text-primary" : "border-light-10 text-helper hover:border-light-25 hover:text-light"}`}
+                        >
+                            {t("dates.yesterday")}
+                        </button>
+                    </div>
+                    <div className="min-w-0 flex-1">
                         <Controller name="date" control={control} render={({ field }) => (
                             <DatePicker
                                 id={`${idPrefix}-date`}
@@ -298,7 +307,7 @@ export const TransactionForm = ({
                         <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: "easeOut" }} className="overflow-hidden">
                             <div className="flex flex-col gap-4 pt-4">
                                 <div className="flex flex-col gap-4">
-                                    <div className="grid gap-4 lg:grid-cols-2">
+                                    <div className="grid gap-4">
                                         <div className="flex flex-col gap-4">
                                             <div className="flex flex-col gap-1">
                                                 <Label htmlFor={`${idPrefix}-category`}>{t("transactions.category")}</Label>
@@ -310,7 +319,7 @@ export const TransactionForm = ({
                                                 )} />
                                             </div>
                                             <div className="flex flex-col gap-1.5">
-                                            <Label htmlFor={`${idPrefix}-recurrence-pattern`} className={`transition-opacity ${recurring ? "" : "opacity-50"}`}>
+                                            <Label htmlFor={`${idPrefix}-recurrence-pattern`}>
                                                 {typeLabel}
                                             </Label>
                                             <div className="flex items-center gap-2">
@@ -318,17 +327,18 @@ export const TransactionForm = ({
                                                     <Select
                                                         id={`${idPrefix}-recurrence-pattern`}
                                                         value={field.value ?? ""}
-                                                        disabled={isDisabled || !recurring}
-                                                        onChange={(event) => field.onChange(event.target.value ? event.target.value as Periodicity : null)}
+                                                        disabled={isDisabled}
+                                                        onChange={(event) => {
+                                                            const pattern = event.target.value ? event.target.value as Periodicity : null;
+                                                            field.onChange(pattern);
+                                                            setValue("recurring", Boolean(pattern));
+                                                        }}
                                                         onBlur={field.onBlur}
-                                                        className="flex-1"
+                                                        className="w-full"
                                                     >
                                                         <option value="">{t("transactions.selectPattern")}</option>
                                                         {PERIODICITY_FORM_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{t(`budgets.periods.${value.toLowerCase()}`, { defaultValue: label })}</option>)}
                                                     </Select>
-                                                )} />
-                                                <Controller name="recurring" control={control} render={({ field }) => (
-                                                    <ToggleSwitch aria-label={typeLabel} checked={field.value} disabled={isDisabled} onChange={field.onChange} />
                                                 )} />
                                             </div>
                                             {recurring && <p className="text-xs text-helper">{t("transactions.recurrenceHelper")}</p>}
@@ -351,7 +361,7 @@ export const TransactionForm = ({
             </div>
 
             {!readOnly && (
-                <ModalActionFooter>
+                <ModalActionFooter showDivider={false}>
                     <Button
                         type="submit"
                         disabled={isSaving}

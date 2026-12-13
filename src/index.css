@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
 
 :root {
     /* --- MARCA --- */
@@ -79,7 +78,8 @@
     --color-toggle-thumb: #d9e2ec;
 
     /* --- TIPOGRAFÍA / UI --- */
-    --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-system-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-system-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --radius-base: 0.5rem;
     --container-sm: 30rem;
     --shadow-custom: 0 2px 10px 0 rgb(0 0 0 / 0.32);
@@ -103,6 +103,12 @@
     --color-secondary-50: #d9e3ec80;
     --color-secondary-25: #d9e3ec40;
     --color-secondary-15: #d9e3ec26;
+
+    /* Status colors stay readable on light surfaces (WCAG AA). */
+    --color-warning: #8a4b00;
+    --color-warning-dark: #7c3f00;
+    --color-danger: #b91c1c;
+    --color-danger-dark: #991b1b;
 
     /* --- TEXTO (tema claro: light = tinta principal) --- */
     --color-light: #172235;
@@ -141,8 +147,9 @@
 }
 
 @theme {
-    --font-sans: var(--font-sans);
-    --font-heading: var(--font-sans);
+    --font-sans: var(--font-system-sans);
+    --font-mono: var(--font-system-mono);
+    --font-heading: var(--font-system-sans);
 
     --color-primary: var(--color-primary);
     --color-primary-dark: var(--color-primary-dark);
@@ -221,22 +228,288 @@
 }
 
 @layer base {
+    html {
+        font-family: var(--font-system-sans);
+        font-size: 16px;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
     * {
         @apply border-light-10;
     }
 
     body {
-        @apply bg-surface-hard text-light font-sans antialiased;
+        @apply bg-surface-hard text-light font-sans;
         width: 100dvw;
         height: 100dvh;
         margin: 0;
         overflow-x: hidden;
     }
 
+    button,
+    input,
+    select,
+    textarea {
+        font: inherit;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        letter-spacing: -0.02em;
+    }
+
+    code,
+    kbd,
+    pre,
+    samp {
+        font-family: var(--font-system-mono);
+    }
+
+    :where([data-tabular-nums], .tabular-nums) {
+        font-variant-numeric: tabular-nums;
+    }
+
     #root {
         width: 100%;
         min-height: 100dvh;
     }
+}
+
+.app-shell .ios-surface {
+    border: 1px solid rgb(255 255 255 / 0.04);
+    border-top-color: rgb(255 255 255 / 0.09);
+    box-shadow: 0 3px 10px rgb(0 0 0 / 0.16);
+}
+
+.app-shell {
+    --shadow-custom: 0 4px 14px 0 rgb(0 0 0 / 0.22);
+    background-color: var(--color-surface-hard);
+    background-image: linear-gradient(135deg, var(--color-secondary-15) 0%, var(--color-surface-hard) 38%, var(--color-surface-hard) 100%);
+}
+
+.app-shell .app-button {
+    height: 40px;
+    border-radius: 12px;
+    padding-inline: 1.25rem;
+    font-weight: 500;
+    transition: background-color 150ms ease;
+}
+
+.app-shell .app-button:active {
+    transform: none;
+}
+
+.app-shell .app-primary-button:not(:disabled) {
+    background-color: var(--color-primary);
+    background-image: none;
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.app-shell .app-primary-button:not(:disabled):hover {
+    background-color: var(--color-primary-dark);
+    filter: none;
+}
+
+.app-shell .bg-primary.text-primary-foreground {
+    color: #ffffff;
+}
+
+.app-list-surface {
+    background-color: #141518;
+}
+
+.wallet-history-list > li:last-child {
+    border-bottom: 0;
+}
+
+.app-header-control {
+    color: #98989f;
+    background-color: rgb(255 255 255 / 0.04);
+}
+
+.app-header-control:hover,
+.app-header-control[aria-expanded="true"] {
+    color: #f5f5f7;
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+.app-avatar {
+    border-color: rgb(255 255 255 / 0.1);
+}
+
+.app-nav-link {
+    color: #98989f;
+    background-color: rgb(255 255 255 / 0.04);
+    transition: color 160ms ease, background-color 160ms ease;
+}
+
+.app-nav-link:hover {
+    color: #f5f5f7;
+    background-color: rgb(255 255 255 / 0.08);
+}
+
+.app-nav-link[aria-current="page"] {
+    color: #0b0c0e;
+    background-color: #f5f5f7;
+    font-weight: 500;
+}
+
+.segmented-control-track {
+    background-color: rgb(255 255 255 / 0.04);
+}
+
+.segmented-control-option {
+    color: #98989f;
+    transition: color 160ms ease;
+}
+
+.segmented-control-option:hover {
+    color: #f5f5f7;
+}
+
+.segmented-control-option[aria-selected="true"] {
+    color: #f5f5f7;
+    font-weight: 500;
+}
+
+.segmented-control-active-pill {
+    background-color: #303239;
+}
+
+[data-theme="light"] .app-shell {
+    --color-primary: #c2410c;
+    --color-primary-dark: #9a3412;
+    --color-primary-foreground: #111317;
+    --color-info: #1d4ed8;
+    --color-info-dark: #1e40af;
+    --color-info-75: #1d4ed8bf;
+    --color-info-50: #1d4ed880;
+    --color-info-25: #1d4ed840;
+    --color-primary-75: #f97316bf;
+    --color-primary-50: #f9731680;
+    --color-primary-25: #f9731640;
+    --color-primary-15: #f9731626;
+    --shadow-custom: 0 4px 14px 0 rgb(31 52 73 / 0.09);
+    background-color: var(--color-surface-hard);
+}
+
+[data-theme="light"] .app-list-surface {
+    background-color: #ffffff;
+    border-color: rgb(15 23 42 / 0.08);
+}
+
+[data-theme="light"] .app-header-control {
+    color: #666872;
+    background-color: rgb(0 0 0 / 0.04);
+}
+
+[data-theme="light"] .app-header-control:hover,
+[data-theme="light"] .app-header-control[aria-expanded="true"] {
+    color: #16171a;
+    background-color: rgb(0 0 0 / 0.08);
+}
+
+[data-theme="light"] .app-avatar {
+    border-color: rgb(15 23 42 / 0.1);
+}
+
+[data-theme="light"] .app-nav-link {
+    color: #666872;
+    background-color: rgb(0 0 0 / 0.04);
+}
+
+[data-theme="light"] .app-nav-link:hover {
+    color: #16171a;
+    background-color: rgb(0 0 0 / 0.08);
+}
+
+[data-theme="light"] .app-nav-link[aria-current="page"] {
+    color: #f5f5f7;
+    background-color: #26282e;
+}
+
+[data-theme="light"] .segmented-control-track {
+    background-color: #f1f2f4;
+}
+
+[data-theme="light"] .segmented-control-option {
+    color: #686b73;
+}
+
+[data-theme="light"] .segmented-control-option:hover,
+[data-theme="light"] .segmented-control-option[aria-selected="true"] {
+    color: #111318;
+}
+
+[data-theme="light"] .segmented-control-active-pill {
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+[data-theme="light"] .app-shell .ios-surface {
+    border-color: rgb(15 23 42 / 0.08);
+    border-top-color: rgb(15 23 42 / 0.14);
+    box-shadow: 0 3px 10px rgb(31 52 73 / 0.07);
+}
+
+[data-theme="light"] .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+[data-theme="light"] .app-shell select,
+[data-theme="light"] .app-shell textarea {
+    background-color: #ffffff;
+}
+
+.wallet-transaction-tabs .segmented-control-track {
+    gap: 0.375rem;
+    background: transparent;
+    padding: 0;
+}
+
+.wallet-transaction-tabs .segmented-control-option {
+    height: 34px;
+    background-color: rgb(255 255 255 / 0.04);
+    color: #98989f;
+}
+
+.wallet-transaction-tabs .segmented-control-option:hover {
+    background-color: rgb(255 255 255 / 0.08);
+    color: #f5f5f7;
+}
+
+.wallet-transaction-tabs .segmented-control-option[aria-selected="true"] {
+    color: #0b0c0e;
+}
+
+.wallet-transaction-tabs .segmented-control-active-pill {
+    background-color: #f5f5f7;
+    box-shadow: none;
+}
+
+[data-theme="light"] .wallet-transaction-tabs .segmented-control-option {
+    background-color: rgb(0 0 0 / 0.04);
+    color: #666872;
+}
+
+[data-theme="light"] .wallet-transaction-tabs .segmented-control-option:hover {
+    background-color: rgb(0 0 0 / 0.08);
+    color: #16171a;
+}
+
+[data-theme="light"] .wallet-transaction-tabs .segmented-control-option[aria-selected="true"] {
+    color: #f5f5f7;
+}
+
+[data-theme="light"] .wallet-transaction-tabs .segmented-control-active-pill {
+    background-color: #26282e;
+    box-shadow: none;
 }
 
 @keyframes check-pop {

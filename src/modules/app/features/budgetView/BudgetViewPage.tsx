@@ -12,6 +12,7 @@ import { BudgetSettingsPanel } from "./components/BudgetSettingsPanel";
 
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { SkeletonText } from "@/components/loaders/SkeletonText";
+import { AppPage } from "@/modules/app/components/AppPage";
 
 export const BudgetViewPage = () => {
     const { t } = useTranslation();
@@ -21,16 +22,18 @@ export const BudgetViewPage = () => {
 
     if (view.isNotFound) {
         return (
-            <CustomEmptyState
-                title={t("budgetView.notFound")}
-                description={t("budgetView.notFoundHint")}
-                Icon={WalletCards}
-            />
+            <AppPage>
+                <CustomEmptyState
+                    title={t("budgetView.notFound")}
+                    description={t("budgetView.notFoundHint")}
+                    Icon={WalletCards}
+                />
+            </AppPage>
         );
     }
 
     return (
-        <div className="flex h-full flex-col px-4 py-5 sm:px-7 pb-6">
+        <AppPage className="flex flex-col pb-6">
             <header className="mb-6">
                 {view.isLoading && !view.budget ? (
                     <div className="space-y-2">
@@ -132,6 +135,6 @@ export const BudgetViewPage = () => {
                     </div>
                 </div>
             )}
-        </div>
+        </AppPage>
     );
 };

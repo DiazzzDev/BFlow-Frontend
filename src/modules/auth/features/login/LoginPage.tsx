@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import { LoginForm } from "./components/LoginForm";
 import { useLogin } from "./hooks/useLogin";
@@ -12,12 +12,19 @@ import { GoogleButton } from "@/modules/auth/components/GoogleButton";
 export const LoginPage = () => {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const locationState = location.state as { initialChallenge?: { email: string; challengeName: string; session: string } } | null;
+    const initialChallenge = locationState?.initialChallenge;
     const planId = searchParams.get("plan");
     const registerPath = planId
         ? `/auth/register?plan=${encodeURIComponent(planId)}`
         : "/auth/register";
     // Shared so Google and the register link are disabled while email login is pending
-    const { mutateAsync: loginWithEmail, isPending: isEmailLoginPending } = useLogin();
+    const {
+        mutateAsync: loginWithEmail,
+        continueChallenge,
+        isPending: isEmailLoginPending,
+    } = useLogin();
 
     return (
         <AuthCard
@@ -34,7 +41,12 @@ export const LoginPage = () => {
         >
             <GoogleButton disabled={isEmailLoginPending} />
             <AuthDivider text={t("auth.loginSeparator")} />
-            <LoginForm onSubmitLogin={loginWithEmail} isLoading={isEmailLoginPending} />
+            <LoginForm
+                onSubmitLogin={loginWithEmail}
+                onSubmitChallenge={continueChallenge}
+                isLoading={isEmailLoginPending}
+                initialChallenge={initialChallenge}
+            />
         </AuthCard>
     );
 };

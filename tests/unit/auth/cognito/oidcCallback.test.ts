@@ -26,6 +26,7 @@ const storage = () => {
 describe("Cognito PKCE callback", () => {
     beforeEach(() => {
         vi.restoreAllMocks();
+        vi.resetModules();
         vi.stubGlobal("sessionStorage", storage());
         vi.stubGlobal("localStorage", storage());
         vi.stubGlobal("window", { location: { search: "" } });
@@ -51,27 +52,31 @@ describe("Cognito PKCE callback", () => {
         expect(new URL(assignedUrl).searchParams.get("scope")).toBe("openid email profile");
     });
 
-    it("exchanges a matching callback and stores Cognito tokens", async () => {
+    it("exchanges a matching callback and establishes a server-managed session", async () => {
         sessionStorage.setItem("bflow.oidc.state", "expected-state");
         sessionStorage.setItem("bflow.oidc.verifier", "verifier");
         window.location.search = "?code=authorization-code&state=expected-state";
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ access_token: "access", id_token: "id", refresh_token: "refresh" }) }));
+		vi.stubGlobal("fetch", vi.fn()
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ access_token: "access", id_token: "id", refresh_token: "refresh" }) })
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ accessToken: "server-access", idToken: "server-id" }) }));
         const { exchangeAuthorizationCode } = await import("@/auth/cognito/oidc");
 
-        await expect(exchangeAuthorizationCode()).resolves.toEqual({ accessToken: "access", idToken: "id", refreshToken: "refresh" });
+		await expect(exchangeAuthorizationCode()).resolves.toEqual({ accessToken: "server-access", idToken: "server-id" });
         expect(sessionStorage.getItem("bflow.oidc.state")).toBeNull();
         expect(sessionStorage.getItem("bflow.oidc.verifier")).toBeNull();
         expect(sessionStorage.getItem("bflow.oidc.tokens")).toBeNull();
-        expect(localStorage.getItem("bflow.oidc.tokens")).toContain("access");
+		expect(localStorage.getItem("bflow.oidc.tokens")).toBeNull();
         expect(localStorage.getItem("bflow.oidc.transaction")).toBeNull();
     });
 
     it("recovers a short-lived PKCE transaction when Cognito returns in a new tab", async () => {
         localStorage.setItem("bflow.oidc.transaction", JSON.stringify({ state: "state", verifier: "verifier", createdAt: Date.now() }));
         window.location.search = "?code=authorization-code&state=state";
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ access_token: "access", id_token: "id" }) }));
+		vi.stubGlobal("fetch", vi.fn()
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ access_token: "access", id_token: "id", refresh_token: "refresh" }) })
+			.mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ accessToken: "server-access", idToken: "server-id" }) }));
         const { exchangeAuthorizationCode } = await import("@/auth/cognito/oidc");
 
-        await expect(exchangeAuthorizationCode()).resolves.toMatchObject({ accessToken: "access", idToken: "id" });
+		await expect(exchangeAuthorizationCode()).resolves.toMatchObject({ accessToken: "server-access", idToken: "server-id" });
     });
 });

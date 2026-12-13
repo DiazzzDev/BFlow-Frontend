@@ -85,7 +85,7 @@ const mdComponents: Components = {
   hr: () => <hr className="border-light-10 my-8" />,
 
   table: ({ children }) => (
-    <div className="overflow-x-auto my-6 rounded-xl border border-light-10">
+    <div tabIndex={0} className="overflow-x-auto my-6 rounded-xl border border-light-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
       <table className="w-full text-sm">{children}</table>
     </div>
   ),
@@ -113,7 +113,7 @@ const mdComponents: Components = {
       </code>
     ) : (
       <code
-        className={`${className} block bg-surface rounded-xl p-4 text-xs font-mono overflow-x-auto`}
+        className={`${className} block bg-surface rounded-xl p-4 text-xs font-mono`}
         {...props}
       >
         {children}
@@ -121,7 +121,7 @@ const mdComponents: Components = {
     );
   },
   pre: ({ children }) => (
-    <pre className="my-4 overflow-x-auto rounded-xl bg-surface border border-light-10">
+    <pre tabIndex={0} className="my-4 overflow-x-auto rounded-xl bg-surface border border-light-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
       {children}
     </pre>
   ),

@@ -1,61 +1,77 @@
 /**
  * Maps AWS Cognito Auth errors to translated, user-friendly messages while
- * keeping the original error available in the console for diagnostics.
+ * keeping the original error available in the console.
  */
 import type { TFunction } from "i18next";
 
 export const getCognitoErrorMessage = (
     error: unknown,
     t: TFunction,
-    fallbackKey = "auth.errors.unexpected"
+    fallbackKey = "auth.errors.unexpected",
 ): string => {
-    console.error("[Cognito Auth Error Detail]:", error);
+    // These are handled form errors; logging them at error level makes expected
+    // validation failures look like uncaught application exceptions.
+    console.warn("[Cognito Auth Error Detail]:", error);
+
+    const translate = (key: string, fallback = key): string => {
+        try {
+            const translated = t(key, { defaultValue: fallback });
+            return typeof translated === "string" && translated.length > 0 ? translated : fallback;
+        } catch {
+            return fallback;
+        }
+    };
 
     if (typeof error !== "object" || error === null) {
-        return typeof error === "string"
-            ? error
-            : t(fallbackKey, { defaultValue: fallbackKey });
+        return typeof error === "string" ? error : translate(fallbackKey);
     }
 
-    const errObj = error as { name?: string; code?: string; message?: string };
-    const name = errObj.name || errObj.code || "";
-    const message = errObj.message || "";
+    const errObj = error as { name?: string; code?: string; message?: unknown };
+    const name = typeof errObj.name === "string"
+        ? errObj.name
+        : typeof errObj.code === "string"
+            ? errObj.code
+            : "";
+    const message = typeof errObj.message === "string" ? errObj.message : "";
 
     switch (name) {
         case "UsernameExistsException":
-            return t("auth.errors.emailAlreadyRegistered");
+            return translate("auth.errors.emailAlreadyRegistered");
         case "InvalidPasswordException":
-            return t("auth.errors.passwordPolicy");
+            return translate("auth.errors.passwordPolicy");
         case "InvalidParameterException":
             if (/password/i.test(message)) {
-                return t("auth.errors.passwordPolicy");
+                return translate("auth.errors.passwordPolicy");
             }
             if (/email/i.test(message)) {
-                return t("auth.errors.invalidEmail");
+                return translate("auth.errors.invalidEmail");
             }
-            return t("auth.errors.invalidData");
+            return translate("auth.errors.invalidData");
         case "CodeMismatchException":
-            return t("auth.errors.invalidVerificationCode");
+            return translate("auth.errors.invalidVerificationCode");
         case "ExpiredCodeException":
-            return t("auth.errors.expiredVerificationCode");
+            return translate("auth.errors.expiredVerificationCode");
         case "LimitExceededException":
         case "TooManyRequestsException":
-            return t("auth.errors.tooManyAttempts");
+            return translate("auth.errors.tooManyAttempts");
         case "UserNotFoundException":
-            return t("auth.errors.userNotFound");
+            return translate("auth.errors.userNotFound");
         case "UserNotConfirmedException":
-            return t("auth.errors.userNotConfirmed");
+            return translate("auth.errors.userNotConfirmed");
         case "NotAuthorizedException":
-            return t("auth.errors.invalidCredentials");
+            if (/current status is confirmed/i.test(message)) {
+                return translate("auth.errors.accountAlreadyConfirmed");
+            }
+            return translate("auth.errors.invalidCredentials");
         case "CodeDeliveryFailureException":
-            return t("auth.errors.codeDeliveryFailed");
+            return translate("auth.errors.codeDeliveryFailed");
         default:
-            if (message.includes("Password does not conform")) {
-                return t("auth.errors.passwordPolicy");
+            if (/password does not conform/i.test(message)) {
+                return translate("auth.errors.passwordPolicy");
             }
-            if (message.includes("User is not confirmed")) {
-                return t("auth.errors.userNotConfirmed");
+            if (/user is not confirmed/i.test(message)) {
+                return translate("auth.errors.userNotConfirmed");
             }
-            return message || t(fallbackKey, { defaultValue: fallbackKey });
+            return message || translate(fallbackKey);
     }
 };

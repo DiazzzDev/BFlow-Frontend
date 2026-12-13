@@ -64,6 +64,7 @@ export const ForgotPasswordForm = ({ onSubmit, isLoading }: ForgotPasswordFormPr
 
     return (
         <form
+            noValidate
             className="flex flex-col gap-4"
             onSubmit={(e) => {
                 void handleSubmit((data) => handleSubmitEmail(data.email))(e);

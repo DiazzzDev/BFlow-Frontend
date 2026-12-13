@@ -62,7 +62,7 @@ export const BillingSuccessPage = () => {
           }).format(new Date(subscription.trialEndsAt))
         : "";
     const amount = subscription
-        ? formatCurrency(subscription.billingAmount, "USD", language)
+        ? formatCurrency(subscription.billingAmount, "USD")
         : "";
     const period = subscription?.billingPeriod
         ? t(`subscription.interval.${subscription.billingPeriod}`)

@@ -43,8 +43,7 @@ export const UserMenu = () => {
                 aria-label={t("userMenu.open")}
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className={`flex cursor-pointer rounded-full ring-2 transition-shadow ${isOpen ? "ring-primary" : "ring-transparent hover:ring-light-25"
-                    }`}
+                className={`flex cursor-pointer rounded-full transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50 ${isOpen ? "scale-[1.02]" : ""}`}
             >
                 <UserAvatar user={user} />
             </button>
@@ -57,7 +56,7 @@ export const UserMenu = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6, scale: 0.98 }}
                         transition={{ duration: 0.15, ease: "easeOut" }}
-                        className="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right rounded-xl border border-light-10 bg-surface p-1.5 shadow-custom"
+                        className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-y-auto rounded-xl border border-light-10 bg-surface p-1.5 shadow-custom"
                     >
                         <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                             <div className="min-w-0">

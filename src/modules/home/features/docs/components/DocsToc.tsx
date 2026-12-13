@@ -16,12 +16,12 @@ export const DocsToc = ({ items, activeId }: DocsTocProps) => {
     const { t } = useTranslation();
 
     return (
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto py-10 xl:block">
+        <aside aria-label={t("docs.onThisPage")} className="sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto py-10 xl:block">
             <p className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-helper">
                 <AlignLeft className="h-3.5 w-3.5" />
                 {t("docs.onThisPage")}
             </p>
-            <nav className="flex flex-col border-l border-light-10">
+            <nav aria-label={t("docs.onThisPage")} className="flex flex-col border-l border-light-10">
                 {items.map(({ id, title }) => (
                     <button
                         key={id}

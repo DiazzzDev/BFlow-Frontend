@@ -35,3 +35,5 @@ playwright-report
 test-results
 .playwright
 .playwright-session/
+playwright/.auth/
+.bun-tmp/

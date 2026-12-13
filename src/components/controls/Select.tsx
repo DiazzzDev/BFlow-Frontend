@@ -90,6 +90,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         const menuRef = useRef<HTMLUListElement>(null);
         const selectedValue = value === undefined ? internalValue : String(value);
         const selectedOption = options.find((option) => option.value === selectedValue);
+        const listboxLabel = ariaLabel ?? selectedOption?.label;
 
         useEffect(() => {
             const handlePointerDown = (event: MouseEvent) => {
@@ -222,39 +223,45 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 {createPortal(
                     <AnimatePresence>
                         {isOpen && !disabled && menuPosition && (
-                            <motion.ul
-                            ref={menuRef}
-                            role="listbox"
-                            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                            transition={{ duration: 0.16, ease: "easeOut" }}
-                            style={menuPosition}
-                            className="fixed z-[100] max-h-56 overflow-y-auto rounded-lg border border-light-10 bg-surface [background-image:var(--surface-gradient)] p-1.5 shadow-custom"
-                        >
-                            {options.map((option) => {
-                                const isSelected = option.value === selectedValue;
+                            <div role="region" aria-labelledby={`${id}-listbox-label`}>
+                                <span id={`${id}-listbox-label`} className="sr-only">{listboxLabel}</span>
+                                <motion.ul
+                                    ref={menuRef}
+                                    role="listbox"
+                                    aria-labelledby={`${id}-listbox-label`}
+                                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                                    transition={{ duration: 0.16, ease: "easeOut" }}
+                                    style={menuPosition}
+                                    className="fixed z-[100] max-h-56 overflow-y-auto rounded-lg border border-light-10 bg-surface [background-image:var(--surface-gradient)] p-1.5 shadow-custom"
+                                >
+                                    {options.map((option) => {
+                                        const isSelected = option.value === selectedValue;
 
-                                return (
-                                    <li key={option.value} role="option" aria-selected={isSelected}>
-                                        <button
-                                            type="button"
-                                            disabled={option.disabled}
-                                            onMouseDown={(event) => event.preventDefault()}
-                                            onClick={() => handleValueChange(option.value)}
-                                            className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                                                isSelected
-                                                    ? "bg-primary-15 text-light"
-                                                    : "text-light-75 hover:bg-light-10 hover:text-light"
-                                            } disabled:cursor-not-allowed disabled:opacity-40`}
-                                        >
-                                            <span className="min-w-0 truncate">{option.label}</span>
-                                            {isSelected && <Check className="ml-3 h-4 w-4 shrink-0 text-primary" />}
-                                        </button>
-                                    </li>
-                                );
-                            })}
-                            </motion.ul>
+                                        return (
+                                            <li key={option.value} role="presentation">
+                                                <button
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected={isSelected}
+                                                    disabled={option.disabled}
+                                                    onMouseDown={(event) => event.preventDefault()}
+                                                    onClick={() => handleValueChange(option.value)}
+                                                    className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                                                        isSelected
+                                                            ? "bg-primary-15 text-light"
+                                                            : "text-light-75 hover:bg-light-10 hover:text-light"
+                                                    } disabled:cursor-not-allowed disabled:opacity-40`}
+                                                >
+                                                    <span className="min-w-0 truncate">{option.label}</span>
+                                                    {isSelected && <Check className="ml-3 h-4 w-4 shrink-0 text-primary" />}
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </motion.ul>
+                            </div>
                         )}
                     </AnimatePresence>,
                     document.body,

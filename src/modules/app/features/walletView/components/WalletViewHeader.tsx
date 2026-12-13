@@ -1,20 +1,20 @@
-import { motion } from "framer-motion";
-import { ChevronLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { ChevronLeft, CircleDollarSign, PanelRightOpen, Settings, UsersRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import { SkeletonText } from "@/components/loaders/SkeletonText";
-import { formatCurrency } from "@/utils/formatters/formatCurrency";
+import { AmountDisplay } from "@/modules/app/features/dashboard/components/AmountDisplay";
 
 interface WalletViewHeaderProps {
     name?: string;
     balance?: number;
     currency?: string;
     isLoading: boolean;
-    isInfoPanelOpen: boolean;
     showInfoControls?: boolean;
+    onOpenMembers: () => void;
+    onOpenSettings: () => void;
+    onOpenPayments: () => void;
     onOpenMobileInfo: () => void;
-    onToggleDesktopInfo: () => void;
 }
 
 export const WalletViewHeader = ({
@@ -22,15 +22,16 @@ export const WalletViewHeader = ({
     balance = 0,
     currency,
     isLoading,
-    isInfoPanelOpen,
     showInfoControls = true,
+    onOpenMembers,
+    onOpenSettings,
+    onOpenPayments,
     onOpenMobileInfo,
-    onToggleDesktopInfo,
 }: WalletViewHeaderProps) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     return (
-        <div className="mb-6 flex flex-col gap-3 px-4 sm:px-7 @md:flex-row @md:items-center @md:justify-between">
+        <div className="mb-6 flex flex-col gap-3 @md:flex-row @md:items-center @md:justify-between">
             <div className="flex min-w-0 items-start gap-2">
                 <button
                     type="button"
@@ -44,59 +45,73 @@ export const WalletViewHeader = ({
                 <div className="min-w-0">
                     {isLoading ? (
                         <div className="space-y-2">
-                            <SkeletonText className="h-8 w-48" />
-                            <SkeletonText className="h-4 w-56" />
+                            <SkeletonText className="h-4 w-32" />
+                            <SkeletonText className="h-11 w-48" />
                         </div>
                     ) : (
                         <>
-                            <h1 className="truncate text-2xl font-semibold tracking-tight text-light sm:text-3xl">
+                            <h1 className="truncate text-sm font-medium text-helper">
                                 {name ?? t("walletView.wallet")}
                             </h1>
-                            <p className="mt-1 text-sm text-helper">
-                                {formatCurrency(balance, currency)} {t("walletView.currentBalance")}
-                            </p>
+                            <AmountDisplay
+                                amount={balance}
+                                currency={currency ?? "USD"}
+                                numberClassName="text-4xl sm:text-5xl"
+                                className="text-light"
+                                decimalClassName="text-light-75"
+                                rollDistance={3}
+                            />
                         </>
                     )}
                 </div>
             </div>
 
             {showInfoControls ? (
-                <>
-                    <button
-                        type="button"
-                        onClick={onOpenMobileInfo}
-                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-light-10 bg-surface [background-image:var(--surface-gradient)] px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5 cursor-pointer @3xl:hidden"
-                    >
-                        <PanelRightOpen className="h-4 w-4" />
-                        {t("walletView.viewInfo")}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={onToggleDesktopInfo}
-                        className="hidden items-center justify-center gap-2 rounded-lg border border-light-10 bg-surface [background-image:var(--surface-gradient)] px-4 py-2 text-sm font-medium text-light transition-colors hover:bg-light-5 cursor-pointer @3xl:inline-flex"
-                    >
-                        <motion.span
-                            key={isInfoPanelOpen ? "close" : "open"}
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.15 }}
-                            className="flex items-center gap-2"
+                <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onOpenSettings}
+                            aria-label={t("walletView.settings")}
+                            title={t("walletView.settings")}
+                            className="group flex h-10 w-10 cursor-pointer items-center justify-center gap-0 overflow-hidden rounded-full border border-light-10 p-0 text-helper transition-[width,gap,background-color,color,border-radius] duration-200 hover:w-28 hover:gap-2 hover:rounded-xl hover:bg-light-5 hover:text-light focus-visible:w-28 focus-visible:gap-2 focus-visible:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
                         >
-                            {isInfoPanelOpen ? (
-                                <>
-                                    <PanelRightClose className="h-4 w-4" />
-                                    {t("walletView.hideInfo")}
-                                </>
-                            ) : (
-                                <>
-                                    <PanelRightOpen className="h-4 w-4" />
-                                    {t("walletView.viewInfo")}
-                                </>
-                            )}
-                        </motion.span>
-                    </button>
-                </>
+                            <Settings className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:rotate-90 group-focus-visible:rotate-90" />
+                            <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-16 group-hover:opacity-100 group-focus-visible:max-w-16 group-focus-visible:opacity-100">{t("walletView.settings")}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onOpenMembers}
+                            aria-label={t("walletView.members")}
+                            title={t("walletView.members")}
+                            className="group flex h-10 w-10 cursor-pointer items-center justify-center gap-0 overflow-hidden rounded-full border border-light-10 p-0 text-helper transition-[width,gap,background-color,color,border-radius] duration-200 hover:w-32 hover:gap-2 hover:rounded-xl hover:bg-light-5 hover:text-light focus-visible:w-32 focus-visible:gap-2 focus-visible:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                        >
+                            <UsersRound className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110" />
+                            <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-20 group-hover:opacity-100 group-focus-visible:max-w-20 group-focus-visible:opacity-100">{t("walletView.members")}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onOpenPayments}
+                            aria-label={t("walletView.paymentHistory")}
+                            title={t("walletView.paymentHistory")}
+                            className="group flex h-10 w-10 cursor-pointer items-center justify-center gap-0 overflow-hidden rounded-full border border-light-10 p-0 text-helper transition-[width,gap,background-color,color,border-radius] duration-200 hover:w-36 hover:gap-2 hover:rounded-xl hover:bg-light-5 hover:text-light focus-visible:w-36 focus-visible:gap-2 focus-visible:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                        >
+                            <CircleDollarSign className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110 group-focus-visible:scale-110" />
+                            <span className="max-w-0 overflow-hidden whitespace-nowrap text-xs opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-24 group-hover:opacity-100 group-focus-visible:max-w-24 group-focus-visible:opacity-100">{t("walletView.paymentHistory")}</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={onOpenMobileInfo}
+                            aria-label={t("walletView.viewInfo")}
+                            title={t("walletView.viewInfo")}
+                            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-light-10 text-helper transition-colors hover:bg-light-5 hover:text-light @3xl:hidden"
+                        >
+                            <PanelRightOpen className="h-4 w-4" />
+                        </button>
+
+                </div>
             ) : null}
         </div>
     );

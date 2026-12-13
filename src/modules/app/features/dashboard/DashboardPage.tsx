@@ -10,6 +10,8 @@ import { useDashboardPage } from "./hooks/useDashboardPage";
 
 import { Button } from "@/components/controls/Button";
 import { getClaudeConnectorUrl } from "@/utils/claudeConnector";
+import { AppPage } from "@/modules/app/components/AppPage";
+import { PageHeader } from "@/modules/app/components/PageHeader";
 
 export const DashboardPage = () => {
     const { t } = useTranslation();
@@ -17,16 +19,11 @@ export const DashboardPage = () => {
     const claudeConnectorUrl = getClaudeConnectorUrl();
 
     return (
-        <div className="mx-auto flex w-full max-w-380 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-8">
-            <div className="flex shrink-0 flex-col justify-between gap-4 pb-1 lg:flex-row lg:items-center">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-light sm:text-3xl">
-                        {t(page.greetingKey)}
-                        {page.firstName ? `, ${page.firstName}` : ""}
-                    </h1>
-                    <p className="mt-1.5 text-sm text-helper">{t("dashboard.subtitle")}</p>
-                </div>
-                {claudeConnectorUrl ? (
+        <AppPage>
+            <PageHeader
+                title={<>{t(page.greetingKey)}{page.firstName ? `, ${page.firstName}` : ""}</>}
+                subtitle={t("dashboard.subtitle")}
+                action={claudeConnectorUrl ? (
                     <Button
                         type="button"
                         variant="outline"
@@ -38,13 +35,15 @@ export const DashboardPage = () => {
                         className="w-fit"
                     />
                 ) : null}
-            </div>
+            />
 
             <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:items-start">
                 <div className="contents lg:order-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
                     <div className="order-2 min-w-0">
                         <BalanceCard
                             isLoading={page.isLoadingBalance}
+                            isError={page.isBalanceError}
+                            onRetry={() => { void page.retryBalance() }}
                             total={page.balanceTotal}
                             currency={page.currency}
                             monthIncome={page.monthIncome}
@@ -54,6 +53,8 @@ export const DashboardPage = () => {
                     <div className="order-4 min-w-0">
                         <RecentActivityCard
                             isLoading={page.isLoadingActivity}
+                            isError={page.isActivityError}
+                            onRetry={() => { void page.retryActivity() }}
                             activities={page.activities}
                             activityType={page.activityType}
                             activityQuery={page.activityQuery}
@@ -68,12 +69,14 @@ export const DashboardPage = () => {
                     <div className="order-3 min-w-0">
                         <BudgetsHealthCard
                             isLoading={page.isLoadingBudgets}
+                            isError={page.isBudgetsError}
+                            onRetry={() => { void page.retryBudgets() }}
                             budgets={page.budgets}
                         />
                     </div>
                 </div>
             </div>
             <DashboardWallets />
-        </div>
+        </AppPage>
     );
 };

@@ -1,5 +1,5 @@
 export const dashboardCardClass =
-    "flex w-full min-w-0 flex-col rounded-2xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] p-4 shadow-custom sm:p-6";
+    "ios-surface flex w-full min-w-0 flex-col rounded-2xl bg-surface [background-image:var(--surface-gradient)] p-4 sm:p-6";
 
 export const dashboardLabelClass = "text-base font-semibold text-light";
 

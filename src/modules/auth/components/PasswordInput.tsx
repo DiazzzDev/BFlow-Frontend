@@ -18,7 +18,7 @@ export const PasswordInput = (props: PasswordInputProps) => {
                 type="button"
                 onClick={() => setIsVisible((visible) => !visible)}
                 aria-label={isVisible ? t("auth.hidePassword") : t("auth.showPassword")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-helper transition-colors hover:text-light"
+                className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-helper transition-colors hover:bg-light-5 hover:text-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/70"
             >
                 {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>

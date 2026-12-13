@@ -17,18 +17,22 @@ import { RolldownNumber } from "@/components/RolldownNumber";
 
 interface BudgetsHealthCardProps {
     isLoading: boolean;
+    isError: boolean;
+    onRetry: () => void;
     budgets: BudgetHealth[];
     onReviewBudgets?: () => void;
 }
 
 export const BudgetsHealthCard = ({
     isLoading,
+    isError,
+    onRetry,
     budgets,
     onReviewBudgets,
 }: BudgetsHealthCardProps) => {
     const navigate = useNavigate();
-    const { t, i18n } = useTranslation();
-    const percentFormatter = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language, {
+    const { t } = useTranslation();
+    const percentFormatter = new Intl.NumberFormat("en-US", {
         maximumFractionDigits: 2,
     });
 
@@ -58,7 +62,20 @@ export const BudgetsHealthCard = ({
                         />
                     ))}
 
-                {!isLoading && budgets.length === 0 && (
+                {!isLoading && isError && (
+                    <div role="alert">
+                        <CustomEmptyState
+                            title={t("common.loadError")}
+                            description={t("common.connectionHint")}
+                            Icon={CreditCard}
+                            buttonText={t("common.retry")}
+                            onButtonClick={onRetry}
+                            className="m-0! py-2!"
+                        />
+                    </div>
+                )}
+
+                {!isLoading && !isError && budgets.length === 0 && (
                     <CustomEmptyState
                         title={t("dashboard.noBudgets")}
                         description={t("dashboard.createBudgetHint")}
@@ -67,7 +84,7 @@ export const BudgetsHealthCard = ({
                     />
                 )}
 
-                {!isLoading &&
+                {!isLoading && !isError &&
                     budgets.map((budget) => {
                         const hasAmounts = budget.spent !== null && budget.spent !== undefined
                             && budget.budgetLimit !== null && budget.budgetLimit !== undefined

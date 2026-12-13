@@ -1,5 +1,5 @@
 import { MailCheck, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -8,6 +8,8 @@ import { useResendCooldown } from "../hooks/useResendCooldown";
 import { RESEND_COOLDOWN_SECONDS, VERIFICATION_CODE_LENGTH } from "../utils/verificationCode";
 
 import { VerificationCodeInput } from "./VerificationCodeInput";
+
+import type { VerifyAccountResult } from "../verifyAccount.service";
 
 import { getCognitoErrorMessage } from "@/auth/utils/cognitoErrors";
 import {
@@ -23,7 +25,8 @@ import { getPostLoginPath } from "@/modules/auth/utils/postLoginRedirect";
 interface VerifyAccountFormProps {
     email: string;
     planId: string | null;
-    onSubmit: (args: { email: string; code: string }) => Promise<unknown>;
+    loginPath: string;
+    onSubmit: (args: { email: string; code: string }) => Promise<VerifyAccountResult>;
     onResendCode: (email: string) => Promise<unknown>;
     isLoading: boolean;
     isResending: boolean;
@@ -31,30 +34,57 @@ interface VerifyAccountFormProps {
 
 const CODE_LABEL_ID = "verify-code-label";
 
-export const VerifyAccountForm = ({ email, planId, onSubmit, onResendCode, isLoading, isResending }: VerifyAccountFormProps) => {
+export const VerifyAccountForm = ({ email, planId, loginPath, onSubmit, onResendCode, isLoading, isResending }: VerifyAccountFormProps) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [code, setCode] = useState("");
     const [showIncomplete, setShowIncomplete] = useState(false);
+    const verificationInFlight = useRef(false);
     const { seconds: cooldown, restart: restartCooldown } = useResendCooldown(RESEND_COOLDOWN_SECONDS);
 
     const verify = async (value: string) => {
-        if (isLoading) {
+        if (isLoading || verificationInFlight.current) {
             return;
         }
         if (value.length < VERIFICATION_CODE_LENGTH) {
             setShowIncomplete(true);
             return;
         }
+        verificationInFlight.current = true;
         try {
-            await toast.promise(onSubmit({ email, code: value }), {
+            const result = await toast.promise(onSubmit({ email, code: value }), {
                 loading: t("auth.verifyLoading"),
-                success: t("auth.verifySuccess"),
+                success: (outcome) => {
+                    if (outcome.status === "authenticated") {return t("auth.verifySignedIn");}
+                    if (outcome.status === "challenge") {return t("auth.verifyContinueChallenge");}
+                    return outcome.autoLoginFailed
+                        ? t("auth.verifyAutoLoginFailed")
+                        : t("auth.verifySuccess");
+                },
                 error: (err) => getCognitoErrorMessage(err, t, "auth.verifyError"),
             }).unwrap();
-            void navigate(getPostLoginPath(planId), { replace: true });
+            if (result.status === "authenticated") {
+                void navigate(getPostLoginPath(planId), { replace: true });
+                return;
+            }
+            if (result.status === "challenge") {
+                void navigate(loginPath, {
+                    replace: true,
+                    state: {
+                        initialChallenge: {
+                            email,
+                            challengeName: result.challengeName,
+                            session: result.session,
+                        },
+                    },
+                });
+                return;
+            }
+            void navigate(loginPath, { replace: true });
         } catch {
             setCode("");
+        } finally {
+            verificationInFlight.current = false;
         }
     };
 

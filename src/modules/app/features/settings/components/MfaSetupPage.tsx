@@ -15,6 +15,8 @@ import { useMfaSetup } from "../hooks/useMfaSetup";
 import { useAuthStore } from "@/auth/authStore";
 import { Button } from "@/components/controls/Button";
 import { Input } from "@/components/controls/Input";
+import { AppPage } from "@/modules/app/components/AppPage";
+import { PageHeader } from "@/modules/app/components/PageHeader";
 
 interface MfaSetupPageProps {
     onBack: () => void;
@@ -66,27 +68,23 @@ export const MfaSetupPage = ({ onBack, onComplete }: MfaSetupPageProps) => {
     };
 
     return (
-        <div className="h-full min-h-0 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
-            <div className="mx-auto w-full max-w-162 pb-8">
-                <button
-                    type="button"
-                    onClick={onBack}
-                    className="mb-5 flex cursor-pointer items-center gap-2 text-sm font-medium text-helper transition-colors hover:text-light"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                    {t("settings.navigation.back")}
-                </button>
+        <AppPage>
+                <PageHeader
+                    title={t("settings.account.mfa.title")}
+                    subtitle={t("settings.account.mfa.description")}
+                    action={(
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium text-helper transition-colors hover:bg-light-5 hover:text-light"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            {t("settings.navigation.back")}
+                        </button>
+                    )}
+                />
 
-                <header className="mb-5">
-                    <h1 className="text-2xl font-semibold tracking-tight text-light sm:text-3xl">
-                        {t("settings.account.mfa.title")}
-                    </h1>
-                    <p className="mt-1.5 text-sm text-helper sm:text-base">
-                        {t("settings.account.mfa.description")}
-                    </p>
-                </header>
-
-                <section className="rounded-2xl border border-light-10 bg-surface [background-image:var(--surface-gradient)] p-5 shadow-custom sm:p-6">
+                <section className="ios-surface rounded-2xl bg-surface [background-image:var(--surface-gradient)] p-5 sm:p-6">
                     <SetupStep
                         number="1"
                         title={t("settings.account.mfa.stepOneTitle")}
@@ -203,8 +201,7 @@ export const MfaSetupPage = ({ onBack, onComplete }: MfaSetupPageProps) => {
                     <Info className="mt-0.5 h-4 w-4 shrink-0" />
                     <p>{t("settings.account.mfa.securityNotice")}</p>
                 </aside>
-            </div>
-        </div>
+        </AppPage>
     );
 };
 

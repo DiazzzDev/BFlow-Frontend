@@ -5,6 +5,7 @@ import { es } from "date-fns/locale/es";
 import type { RecentActivityItem } from "../interfaces/dashboard";
 
 import i18n, { getActiveLanguage } from "@/i18n/i18n";
+import { capitalizeDateLabel } from "@/utils/formatters/capitalizeDateLabel";
 
 export interface RecentActivityDayGroup {
     dayKey: string;
@@ -25,13 +26,13 @@ const getDayLabel = (date: Date): string => {
     const locale = isSpanish ? es : enUS;
     const pattern = isSpanish
         ? isSameYear(date, new Date())
-            ? "EEEE, d 'de' MMMM"
+            ? "EEEE d 'de' MMMM"
             : "d 'de' MMMM 'de' yyyy"
         : isSameYear(date, new Date())
             ? "EEEE, MMMM d"
             : "MMMM d, yyyy";
 
-    return format(date, pattern, { locale });
+    return capitalizeDateLabel(format(date, pattern, { locale }));
 };
 
 export const groupRecentActivityByDay = (

@@ -32,6 +32,7 @@ interface PricingCardProps {
     btnText: string;
     btnStyle: "outline" | "filled";
     isFree: boolean;
+    featured?: boolean;
 }
 
 export const PricingCard = ({
@@ -43,6 +44,7 @@ export const PricingCard = ({
     btnText,
     btnStyle,
     isFree,
+    featured = false,
 }: PricingCardProps) => {
     const { t } = useTranslation()
     const authStatus = useAuthStore((state) => state.authStatus);
@@ -64,7 +66,7 @@ export const PricingCard = ({
     };
 
     return (
-        <div className="relative h-full min-h-125! rounded-2xl bg-linear-to-br from-light-25 to-transparent p-px">
+        <div className={`relative h-full min-h-125! rounded-2xl p-px ${featured ? "bg-linear-to-br from-primary/80 via-primary/25 to-transparent" : "bg-linear-to-br from-light-25 to-transparent"}`}>
             <div className="relative flex h-full flex-col overflow-hidden rounded-[15px] bg-surface p-8 md:p-9">
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-light-5 to-transparent" />
 
@@ -100,7 +102,7 @@ export const PricingCard = ({
                         onClick={handleClick}
                         text={btnText}
                         variant={btnStyle === "filled" ? "primary" : "outline"}
-                        className={`w-full rounded-xl py-3 ${btnStyle === "outline" ? "border-light-25 hover:border-light" : ""}`}
+                        className={`w-full rounded-xl py-3 ${btnStyle === "outline" ? "border-primary/35 text-primary hover:border-primary hover:bg-primary/10" : ""}`}
                     />
                 </div>
             </div>

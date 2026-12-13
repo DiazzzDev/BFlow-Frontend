@@ -1,4 +1,5 @@
 import type { ConfirmReceiptPayload, Receipt } from "../dashboard.service";
+import { formatLocalDateInput } from "@/utils/formatters/formatLocalDateInput";
 
 export const getReceiptConfirmationPayload = (
     receipt: Receipt,
@@ -9,5 +10,5 @@ export const getReceiptConfirmationPayload = (
     description: "",
     amount: receipt.suggestedAmount ?? 0,
     categoryId: receipt.suggestedCategoryId ?? "",
-    date: receipt.suggestedDate ?? new Date().toISOString().slice(0, 10),
+    date: receipt.suggestedDate ?? formatLocalDateInput(new Date()),
 });

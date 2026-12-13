@@ -49,6 +49,7 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
         control,
         handleSubmit,
         reset,
+        setValue,
         formState: { errors },
     } = useForm<WalletFormValues>({
         resolver: zodResolver(walletSchema),
@@ -70,9 +71,14 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
             error: (error) => getApiErrorMessage(error, t("common.operationError")),
         });
 
-        await promise;
-        reset(defaultFormValues);
-        onSuccess?.();
+        try {
+            await promise;
+            reset(defaultFormValues);
+            onSuccess?.();
+        } catch {
+            // The toast above presents the API error; keep a handled business
+            // rejection from escaping the React form submit as an unhandled promise.
+        }
     };
 
     return (
@@ -150,9 +156,22 @@ export const WalletForm = ({ onSuccess }: WalletFormProps) => {
                         {errors.initialValue.message}
                     </span>
                 )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                    {["100", "250", "500", "1000"].map((preset) => (
+                        <button
+                            key={preset}
+                            type="button"
+                            disabled={createWallet.isPending}
+                            onClick={() => setValue("initialValue", preset, { shouldValidate: true })}
+                            className="rounded-full border border-light-10 px-3 py-1 text-xs text-light transition-colors hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            ${Number(preset).toLocaleString("en-US")}
+                        </button>
+                    ))}
+                </div>
             </div>
 
-            <ModalActionFooter>
+            <ModalActionFooter showDivider={false}>
                 <Button
                     type="submit"
                     disabled={createWallet.isPending}

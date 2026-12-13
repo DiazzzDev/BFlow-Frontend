@@ -20,7 +20,12 @@ export const useBudgetsPage = () => {
     const { apiPage, limit } = usePaginationParams();
 
     // Budgets list for the current filters
-    const { data, isLoading } = useGetBudgets({ query: debouncedQuery, sort, period, page: apiPage, size: limit });
+    const {
+        data,
+        isLoading,
+        isError,
+        refetch: retryBudgets,
+    } = useGetBudgets({ query: debouncedQuery, sort, period, page: apiPage, size: limit });
 
     // Derived list stats for the page UI
     const budgets = data?.data.content ?? [];
@@ -33,6 +38,8 @@ export const useBudgetsPage = () => {
     return {
         budgets,
         isLoading,
+        isError,
+        retryBudgets,
         totalBudgets,
         totalPages,
         numberOfElements,

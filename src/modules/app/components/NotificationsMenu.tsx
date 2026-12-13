@@ -1,18 +1,20 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, CheckCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
-import { NotificationsMenuFilters } from "./NotificationsMenuFilters";
 import { NotificationsMenuItem } from "./NotificationsMenuItem";
 
 import { useGetNotifications } from "../features/notifications/hooks/useGetNotifications";
 import { useGetUnreadNotificationsCount } from "../features/notifications/hooks/useGetUnreadNotificationsCount";
 import { useDropdown } from "../hooks/useDropdown";
-import { sortByMostRecent, type NotificationsFilter } from "../utils/notificationsMenu";
+import { sortByMostRecent } from "../utils/notificationsMenu";
+import { useMutateNotifications } from "../features/notifications/hooks/useMutateNotifications";
 
 import { CustomEmptyState } from "@/components/custom/CustomEmptyState";
 import { SkeletonText } from "@/components/loaders/SkeletonText";
+import { getApiErrorMessage } from "@/utils/api/apiMessage";
 
 const SKELETON_ROWS = 3;
 const MAX_BADGE_COUNT = 99;
@@ -20,8 +22,8 @@ const MAX_BADGE_COUNT = 99;
 export const NotificationsMenu = () => {
     const { t } = useTranslation();
     const { isOpen, toggle, containerRef, triggerRef } = useDropdown();
-    const [filter, setFilter] = useState<NotificationsFilter>("unread");
     const panelId = useId();
+    const { markAsRead } = useMutateNotifications();
 
     const { data: notificationsResponse, isLoading } = useGetNotifications();
     const { data: unreadCountResponse } = useGetUnreadNotificationsCount();
@@ -32,13 +34,15 @@ export const NotificationsMenu = () => {
     );
     const unreadNotifications = notifications.filter((notification) => !notification.read);
     const unreadCount = unreadCountResponse?.data ?? unreadNotifications.length;
-    const visibleNotifications = filter === "unread" ? unreadNotifications : notifications;
-
-    const handleToggle = () => {
-        if (!isOpen) {
-            setFilter("unread");
+    const handleMarkAllAsRead = async () => {
+        if (markAsRead.isPending || unreadNotifications.length === 0) {
+            return;
         }
-        toggle();
+        try {
+            await Promise.all(unreadNotifications.map(({ id }) => markAsRead.mutateAsync(id)));
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, t("common.operationError")));
+        }
     };
 
     return (
@@ -46,12 +50,11 @@ export const NotificationsMenu = () => {
             <button
                 ref={triggerRef}
                 type="button"
-                onClick={handleToggle}
+                onClick={toggle}
                 aria-label={t("a11y.notifications")}
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className={`relative cursor-pointer rounded-lg p-2 transition-colors hover:bg-light-5 hover:text-light ${isOpen ? "bg-light-5 text-light" : "text-helper"
-                    }`}
+                className="relative cursor-pointer rounded-full p-2 text-helper transition-colors hover:text-light"
             >
                 <Bell className="h-5 w-5" />
                 {unreadCount > 0 ? (
@@ -71,29 +74,22 @@ export const NotificationsMenu = () => {
                         transition={{ duration: 0.15, ease: "easeOut" }}
                         className="fixed inset-x-4 top-18 z-50 flex origin-top-right flex-col rounded-xl border border-light-10 bg-surface shadow-custom sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
                     >
-                        <div className="flex flex-col gap-3 border-b border-light-10 px-4 py-3">
+                        <div className="flex flex-col gap-3 px-4 py-3">
                             <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-2">
-                                    <h2 className="text-sm font-semibold text-light">{t("notifications.title")}</h2>
-                                    {unreadCount > 0 ? (
-                                        <span className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                                            {t("notifications.newCount", { count: unreadCount })}
-                                        </span>
-                                    ) : null}
-                                </div>
+                                <h2 className="text-sm font-semibold text-light">{t("notifications.title")}</h2>
 
-                                {unreadCount > 0 ? (
+                                {unreadNotifications.length > 0 ? (
                                     <button
                                         type="button"
+                                        onClick={() => void handleMarkAllAsRead()}
+                                        disabled={markAsRead.isPending}
                                         className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary transition-colors hover:text-primary-dark"
                                     >
                                         <CheckCheck className="h-3.5 w-3.5" />
-                                        {t("notifications.markAllRead")}
+                                        {markAsRead.isPending ? t("notifications.markingAllRead") : t("notifications.markAllRead")}
                                     </button>
                                 ) : null}
                             </div>
-
-                            <NotificationsMenuFilters value={filter} onChange={setFilter} unreadCount={unreadCount} />
                         </div>
 
                         <div className="max-h-[min(24rem,60dvh)] overflow-y-auto p-1.5">
@@ -109,36 +105,19 @@ export const NotificationsMenu = () => {
                                         </div>
                                     ))}
                                 </div>
-                            ) : visibleNotifications.length === 0 ? (
-                                filter === "unread" ? (
-                                    <CustomEmptyState
-                                        Icon={CheckCheck}
-                                        title={t("notifications.nothingPending")}
-                                        description={t("notifications.nothingPendingHint")}
-                                    />
-                                ) : (
-                                    <CustomEmptyState
-                                        Icon={Bell}
-                                        title={t("notifications.empty")}
-                                        description={t("notifications.emptyHint")}
-                                    />
-                                )
+                            ) : unreadNotifications.length === 0 ? (
+                                <CustomEmptyState
+                                    Icon={CheckCheck}
+                                    title={t("notifications.nothingPending")}
+                                    description={t("notifications.nothingPendingHint")}
+                                />
                             ) : (
                                 <ul className="flex flex-col gap-0.5">
-                                    {visibleNotifications.map((notification) => (
+                                    {unreadNotifications.map((notification) => (
                                         <NotificationsMenuItem key={notification.id} notification={notification} />
                                     ))}
                                 </ul>
                             )}
-                        </div>
-
-                        <div className="border-t border-light-10 p-2 hidden">
-                            <button
-                                type="button"
-                                className="w-full cursor-pointer rounded-lg border border-light-10 bg-light-5 px-3 py-2 text-sm font-medium text-helper transition-colors hover:border-light-25 hover:text-light"
-                            >
-                                {t("notifications.viewAll")}
-                            </button>
                         </div>
                     </motion.div>
                 ) : null}

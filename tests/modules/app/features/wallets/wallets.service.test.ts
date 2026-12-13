@@ -30,10 +30,11 @@ describe("wallets service requests", () => {
 
         const [url, options] = apiRequestMock.mock.calls[0] as [string, RequestInit];
         expect(url).toContain("/api/v1/wallets?");
-        expect(new URL(url).searchParams.get("scope")).toBe("SHARED");
-        expect(new URL(url).searchParams.get("query")).toBe("household");
-        expect(new URL(url).searchParams.get("page")).toBe("2");
-        expect(new URL(url).searchParams.get("size")).toBe("10");
+        const query = new URL(url, "http://localhost:5173").searchParams;
+        expect(query.get("scope")).toBe("SHARED");
+        expect(query.get("query")).toBe("household");
+        expect(query.get("page")).toBe("2");
+        expect(query.get("size")).toBe("10");
         expect(options.method).toBe("GET");
     });
 

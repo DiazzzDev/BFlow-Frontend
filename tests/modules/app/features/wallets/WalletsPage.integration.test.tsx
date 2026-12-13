@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
@@ -227,7 +227,7 @@ describe("wallets feature flow", () => {
             }));
         }, { timeout: 2500 });
 
-        await user.click(screen.getByRole("button", { name: "Compartidas" }));
+        await user.click(screen.getByRole("tab", { name: "Compartidas" }));
         expect(await screen.findByText("Shared household")).toBeInTheDocument();
         expect(services.getWallets).toHaveBeenCalledWith(expect.objectContaining({
             scope: "SHARED",
@@ -280,9 +280,13 @@ describe("wallets feature flow", () => {
         await user.click(await screen.findByRole("button", { name: "Miembros" }));
         expect(await screen.findByText("Collaborator")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Invitar" }));
-        await user.type(screen.getByLabelText("Correo electrónico"), "New.Member@Example.com");
-        const inviteButtons = screen.getAllByRole("button", { name: "Invitar" });
-        await user.click(inviteButtons[inviteButtons.length - 1]);
+        const emailInput = screen.getByLabelText("Buscar persona");
+        await user.type(emailInput, "New.Member@Example.com");
+        expect(emailInput).toHaveValue("New.Member@Example.com");
+        await user.keyboard("{Escape}");
+        const inviteForm = emailInput.closest("form");
+        expect(inviteForm).not.toBeNull();
+        await user.click(within(inviteForm!).getByRole("button", { name: "Invitar" }));
 
         await waitFor(() => {
             expect(services.postWalletInvitation).toHaveBeenCalledWith("wallet-personal", {
@@ -315,7 +319,7 @@ describe("wallets feature flow", () => {
         await user.click(await screen.findByRole("link", { name: /Personal wallet/ }));
         expect(await screen.findByText("Personal wallet", { selector: "h1" })).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Gastos" }));
+        await user.click(screen.getByRole("tab", { name: "Gastos" }));
         await waitFor(() => {
             expect(services.getWalletTransactions).toHaveBeenCalledWith(
                 "wallet-personal",

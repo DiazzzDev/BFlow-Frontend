@@ -8,7 +8,7 @@ export const DocsSidebar = () => {
     const { t } = useTranslation();
 
     return (
-        <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto border-r border-light-5 py-10 pr-4 lg:block">
+        <aside aria-label={t("docs.label")} className="sticky top-16 hidden h-[calc(100vh-4rem)] overflow-y-auto border-r border-light-5 py-10 pr-4 lg:block">
             <nav aria-label={t("docs.label")} className="flex flex-col gap-8">
                 {DOCS_GROUPS.map(({ id: groupId, pages }) => (
                     <div key={groupId}>
@@ -24,7 +24,7 @@ export const DocsSidebar = () => {
                                         className={({ isActive }) =>
                                             `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                                                 isActive
-                                                    ? "bg-primary-15 font-medium text-primary"
+                                                    ? "bg-primary-15 font-medium text-primary-dark"
                                                     : "text-label hover:bg-light-5 hover:text-light"
                                             }`
                                         }

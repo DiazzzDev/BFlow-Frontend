@@ -26,6 +26,8 @@ describe("RecentActivityCard", () => {
         renderWithAppProviders(
             <RecentActivityCard
                 isLoading={false}
+                isError={false}
+                onRetry={vi.fn()}
                 activities={[activity]}
                 activityType="ALL"
                 activityQuery=""
@@ -46,6 +48,8 @@ describe("RecentActivityCard", () => {
         renderWithAppProviders(
             <RecentActivityCard
                 isLoading={false}
+                isError={false}
+                onRetry={vi.fn()}
                 activities={[]}
                 activityType="EXPENSE"
                 activityQuery="coffee"
@@ -58,5 +62,25 @@ describe("RecentActivityCard", () => {
 
         expect(onActivityQueryChange).toHaveBeenCalledWith("rent");
         expect(screen.getByText(/no matches/i)).toBeInTheDocument();
+    });
+
+    it("shows a retry action instead of empty activity after a request failure", () => {
+        const onRetry = vi.fn();
+        renderWithAppProviders(
+            <RecentActivityCard
+                isLoading={false}
+                isError
+                onRetry={onRetry}
+                activities={[]}
+                activityType="ALL"
+                activityQuery=""
+                onActivityQueryChange={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole("alert")).toHaveTextContent(/couldn't load this information/i);
+        expect(screen.queryByText(/no history yet/i)).toBeNull();
+        fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+        expect(onRetry).toHaveBeenCalledOnce();
     });
 });

@@ -217,7 +217,7 @@ export const ContactPage = () => {
                                 href="https://www.instagram.com/bflow_studio?stkn=MXZvemE5cnh2NG1kMA=="
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center gap-3 text-sm text-helper transition-colors hover:text-light"
+                                className="flex min-h-6 items-center gap-3 py-1 text-sm text-helper transition-colors hover:text-light"
                             >
                                 <SiInstagram className="h-5 w-5 shrink-0 text-light" />
                                 @bflow_studio
@@ -226,7 +226,7 @@ export const ContactPage = () => {
                                 href="https://github.com/DiazzzDev/BFlow-Financial-Engine"
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex items-center gap-3 text-sm text-helper transition-colors hover:text-light"
+                                className="flex min-h-6 items-center gap-3 py-1 text-sm text-helper transition-colors hover:text-light"
                             >
                                 <SiGithub className="h-5 w-5 shrink-0 text-light" />
                                 {t("contact.github")}

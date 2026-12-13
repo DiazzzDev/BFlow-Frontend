@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
+import { rememberRegistrationPassword } from "@/auth/services/pendingRegistrationCredentials";
 import { getCognitoErrorMessage } from "@/auth/utils/cognitoErrors";
 import { PasswordInput } from "@/modules/auth/components/PasswordInput";
 import {
@@ -77,6 +78,7 @@ export const RegisterForm = ({
                 success: t("auth.registerSuccess"),
                 error: (err) => getCognitoErrorMessage(err, t, "auth.registerError"),
             }).unwrap();
+            rememberRegistrationPassword(data.email, data.password);
             const verifyParams = new URLSearchParams({
                 email: data.email.trim().toLowerCase(),
             });
@@ -106,6 +108,7 @@ export const RegisterForm = ({
 
     return (
         <form
+            noValidate
             onSubmit={(e) => {
                 void handleSubmit(onInternalSubmit)(e);
             }}

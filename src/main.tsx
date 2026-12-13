@@ -25,7 +25,7 @@ createRoot(document.getElementById('root')!).render(
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
 				<App />
-				<ReactQueryDevtools initialIsOpen={false} />
+				{import.meta.env.DEV && import.meta.env.VITE_E2E !== 'true' && <ReactQueryDevtools initialIsOpen={false} />}
 			</QueryClientProvider>
 		</ThemeProvider>
 	</StrictMode>,

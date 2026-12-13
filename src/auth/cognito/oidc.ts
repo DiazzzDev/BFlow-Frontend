@@ -1,11 +1,21 @@
 import { config } from "@/config/config";
 
 export type CognitoTokens = { accessToken: string; idToken: string; refreshToken?: string };
+let activeTokens: CognitoTokens | null = null;
+let sessionRestore: Promise<CognitoTokens | null> | null = null;
 
 const keys = { state: "bflow.oidc.state", verifier: "bflow.oidc.verifier", transaction: "bflow.oidc.transaction", tokens: "bflow.oidc.tokens" };
 const silentProbeKey = "bflow.oidc.sso-probe-at";
 const silentProbeCooldownMs = 5 * 60 * 1000;
 const TRANSACTION_TTL_MS = 10 * 60 * 1000;
+const AUTH_CHANNEL = "bflow-auth-session";
+const notifyOtherTabs = (event: "session-changed" | "signed-out") => {
+    if (typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel(AUTH_CHANNEL);
+        channel.postMessage(event);
+        channel.close();
+    }
+};
 const configurationError = "Cognito no está configurado para este entorno. Configura las variables VITE_COGNITO_* antes de iniciar sesión.";
 const domain = () => {
     const value = config.COGNITO_DOMAIN.replace(/\/$/, "");
@@ -26,7 +36,28 @@ const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/
 const random = () => { const bytes = new Uint8Array(32); crypto.getRandomValues(bytes); return b64(bytes); };
 
 type OAuthTransaction = { state: string; verifier: string; createdAt: number };
-const saveTokens = (tokens: CognitoTokens) => localStorage.setItem(keys.tokens, JSON.stringify(tokens));
+const sessionUrl = (action: "" | "/restore" | "/logout") =>
+    `${config.API_BASE_URL}/api/v1/auth/session${action}`;
+
+/** Move the refresh token to an HttpOnly cookie; only short-lived tokens stay in memory. */
+export const establishServerSession = async (tokens: CognitoTokens): Promise<CognitoTokens> => {
+    if (!tokens.refreshToken) {throw new Error("Cognito did not return a refresh token.");}
+    const response = await fetch(sessionUrl(""), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokens.accessToken}` },
+        body: JSON.stringify({ idToken: tokens.idToken, refreshToken: tokens.refreshToken }),
+    });
+    if (!response.ok) {throw new Error("No se pudo establecer la sesión segura.");}
+    const payload = await response.json() as { accessToken?: string; idToken?: string };
+    if (!payload.accessToken || !payload.idToken) {throw new Error("El servidor devolvió una sesión incompleta.");}
+    const establishedTokens = { accessToken: payload.accessToken, idToken: payload.idToken };
+    activeTokens = establishedTokens;
+    notifyOtherTabs("session-changed");
+    clearTransaction();
+    sessionStorage.removeItem(silentProbeKey);
+    return establishedTokens;
+};
 const saveTransaction = (transaction: OAuthTransaction) => {
     sessionStorage.setItem(keys.state, transaction.state);
     sessionStorage.setItem(keys.verifier, transaction.verifier);
@@ -90,28 +121,15 @@ export const exchangeAuthorizationCode = async (): Promise<CognitoTokens> => {
     const payload = await response.json() as { access_token?: string; id_token?: string; refresh_token?: string };
     if (!payload.access_token || !payload.id_token) {throw new Error("Cognito returned incomplete tokens.");}
     const tokens = { accessToken: payload.access_token, idToken: payload.id_token, refreshToken: payload.refresh_token };
-    saveTokens(tokens); clearTransaction(); sessionStorage.removeItem(silentProbeKey); return tokens;
+    return establishServerSession(tokens);
 };
 
-export const getStoredCognitoTokens = (): CognitoTokens | null => {
-    const raw = localStorage.getItem(keys.tokens) ?? sessionStorage.getItem(keys.tokens);
-    if (!raw) {return null;}
-    try {
-        const tokens = JSON.parse(raw) as CognitoTokens;
-        // Migrate tokens saved by the earlier tab-scoped login flow.
-        saveTokens(tokens);
-        sessionStorage.removeItem(keys.tokens);
-        return tokens;
-    } catch {
-        localStorage.removeItem(keys.tokens);
-        sessionStorage.removeItem(keys.tokens);
-        return null;
-    }
-};
+export const getStoredCognitoTokens = (): CognitoTokens | null => activeTokens;
 
 export const clearStoredCognitoTokens = () => {
-    localStorage.removeItem(keys.tokens);
+    activeTokens = null;
     sessionStorage.removeItem(keys.tokens);
+    localStorage.removeItem(keys.tokens);
 };
 
 const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
@@ -120,15 +138,41 @@ const decodeJwtPayload = (token: string): Record<string, unknown> | null => {
 const isExpiring = (token: string) => { const exp = decodeJwtPayload(token)?.exp; return typeof exp !== "number" || exp * 1000 < Date.now() + 30_000; };
 
 export const getCognitoTokens = async (): Promise<CognitoTokens | null> => {
-    const tokens = getStoredCognitoTokens();
-    if (!tokens || !isExpiring(tokens.accessToken)) {return tokens;}
-    if (!tokens.refreshToken) { clearStoredCognitoTokens(); return null; }
-    const response = await fetch(`${domain()}/oauth2/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "refresh_token", client_id: config.COGNITO_CLIENT_ID, refresh_token: tokens.refreshToken }) });
-    if (!response.ok) { clearStoredCognitoTokens(); return null; }
-    const payload = await response.json() as { access_token?: string; id_token?: string; refresh_token?: string };
-    if (!payload.access_token || !payload.id_token) { clearStoredCognitoTokens(); return null; }
-    const renewed = { accessToken: payload.access_token, idToken: payload.id_token, refreshToken: payload.refresh_token ?? tokens.refreshToken };
-    saveTokens(renewed); return renewed;
+    if (activeTokens && !isExpiring(activeTokens.accessToken)) {return activeTokens;}
+    if (!sessionRestore) {
+        const restore = async () => {
+            // One-time migration from the previous browser-readable token store.
+            const legacy = localStorage.getItem(keys.tokens) ?? sessionStorage.getItem(keys.tokens);
+            if (legacy) {
+                try {
+                    const parsed = JSON.parse(legacy) as CognitoTokens;
+                    if (parsed.accessToken && parsed.idToken && parsed.refreshToken) {
+                        await establishServerSession(parsed);
+                        return activeTokens;
+                    }
+                } catch {
+                    // Fall through to restoring the HttpOnly cookie session.
+                } finally {
+                    localStorage.removeItem(keys.tokens);
+                    sessionStorage.removeItem(keys.tokens);
+                }
+            }
+            const response = await fetch(sessionUrl("/restore"), {
+                method: "POST", credentials: "include",
+                headers: { "Content-Type": "application/json" }, body: "{}",
+            });
+            if (!response.ok) {clearStoredCognitoTokens(); return null;}
+            const payload = await response.json() as { accessToken?: string; idToken?: string };
+            if (!payload.accessToken || !payload.idToken) {clearStoredCognitoTokens(); return null;}
+            activeTokens = { accessToken: payload.accessToken, idToken: payload.idToken };
+            return activeTokens;
+        };
+        const coordinatedRestore = typeof navigator !== "undefined" && navigator.locks
+            ? navigator.locks.request("bflow-cognito-session-refresh", restore)
+            : restore();
+        sessionRestore = coordinatedRestore.finally(() => { sessionRestore = null; });
+    }
+    return sessionRestore;
 };
 
 export const getIdTokenClaims = () => { const tokens = getStoredCognitoTokens(); return tokens ? decodeJwtPayload(tokens.idToken) : null; };
@@ -138,4 +182,29 @@ export const beginHostedPage = (page: "login" | "signup" | "forgotPassword") => 
     const query = new URLSearchParams({ client_id: config.COGNITO_CLIENT_ID, response_type: "code", scope: authorizationScope(), redirect_uri: config.VITE_COGNITO_REDIRECT_SIGN_IN });
     window.location.assign(`${domain()}/${page}?${query.toString()}`);
 };
-export const beginLogout = () => { assertOAuthConfiguration(); clearStoredCognitoTokens(); const query = new URLSearchParams({ client_id: config.COGNITO_CLIENT_ID, logout_uri: config.VITE_COGNITO_REDIRECT_SIGN_OUT }); window.location.assign(`${domain()}/logout?${query.toString()}`); };
+export const beginLogout = () => {
+    assertOAuthConfiguration();
+    clearStoredCognitoTokens();
+    // Prevent a protected-route SSO probe from silently restoring the session
+    // immediately after Cognito redirects back to the app.
+    sessionStorage.setItem(silentProbeKey, Date.now().toString());
+    const query = new URLSearchParams({
+        client_id: config.COGNITO_CLIENT_ID,
+        logout_uri: config.VITE_COGNITO_REDIRECT_SIGN_OUT,
+    });
+    window.location.assign(`${domain()}/logout?${query.toString()}`);
+};
+
+export const revokeServerSession = async () => {
+    try {
+        await fetch(sessionUrl("/logout"), {
+            method: "POST", credentials: "include",
+            headers: { "Content-Type": "application/json" }, body: "{}",
+        });
+    } catch {
+        // Continue to Cognito Hosted Logout even if the API cannot be reached.
+    } finally {
+        clearStoredCognitoTokens();
+        notifyOtherTabs("signed-out");
+    }
+};

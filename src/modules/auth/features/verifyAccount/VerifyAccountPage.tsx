@@ -12,9 +12,11 @@ export const VerifyAccountPage = () => {
     const [params] = useSearchParams();
     const email = params.get("email")?.trim().toLowerCase() ?? "";
     const planId = params.get("plan");
-    const loginPath = planId
-        ? `/auth/login?plan=${encodeURIComponent(planId)}`
-        : "/auth/login";
+    const loginParams = new URLSearchParams({ email });
+    if (planId) {
+        loginParams.set("plan", planId);
+    }
+    const loginPath = `/auth/login?${loginParams.toString()}`;
     const registerPath = planId
         ? `/auth/register?plan=${encodeURIComponent(planId)}`
         : "/auth/register";
@@ -50,6 +52,7 @@ export const VerifyAccountPage = () => {
             <VerifyAccountForm
                 email={email}
                 planId={planId}
+                loginPath={loginPath}
                 onSubmit={onSubmit}
                 onResendCode={onResendCode}
                 isLoading={isLoading}

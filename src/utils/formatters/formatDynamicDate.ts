@@ -13,6 +13,7 @@ import { es } from "date-fns/locale/es";
 import { enUS } from "date-fns/locale/en-US";
 
 import i18n, { getActiveLanguage } from "@/i18n/i18n";
+import { capitalizeDateLabel } from "@/utils/formatters/capitalizeDateLabel";
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,6 +41,7 @@ export const formatterDynamicDate = (dateString?: string | null): string => {
         const language = getActiveLanguage();
         const locale = language === "es" ? es : enUS;
         const datePattern = language === "es" ? "d 'de' MMMM 'de' yyyy" : "MMM d, yyyy";
+        const formatLabel = (label: string) => capitalizeDateLabel(label, language);
 
         if (DATE_ONLY_PATTERN.test(dateString.trim())) {
             const targetDay = startOfDay(date);
@@ -47,35 +49,35 @@ export const formatterDynamicDate = (dateString?: string | null): string => {
             const dayDiff = differenceInCalendarDays(targetDay, today);
 
             if (isToday(targetDay)) {
-                return i18n.t("dates.today");
+                return formatLabel(i18n.t("dates.today"));
             }
             if (isTomorrow(targetDay)) {
-                return i18n.t("dates.tomorrow");
+                return formatLabel(i18n.t("dates.tomorrow"));
             }
             if (isYesterday(targetDay)) {
-                return i18n.t("dates.yesterday");
+                return formatLabel(i18n.t("dates.yesterday"));
             }
 
             if (Math.abs(dayDiff) >= 30) {
-                return format(date, datePattern, { locale });
+                return formatLabel(format(date, datePattern, { locale }));
             }
 
-            return formatDistanceToNow(targetDay, {
+            return formatLabel(formatDistanceToNow(targetDay, {
                 addSuffix: true,
                 locale,
-            });
+            }));
         }
 
         const daysDifference = differenceInDays(now, date);
 
         if (daysDifference >= 30) {
-            return format(date, datePattern, { locale });
+            return formatLabel(format(date, datePattern, { locale }));
         }
 
-        return formatDistanceToNow(date, {
+        return formatLabel(formatDistanceToNow(date, {
             addSuffix: true,
             locale,
-        });
+        }));
     } catch (error: unknown) {
         console.error("Error al formatear la fecha:", error);
         return "";

@@ -1,59 +1,93 @@
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { BflowLogo } from "@/components/brand/BflowLogo";
 
-const DOTS = 3;
+const VERIFYING_AFTER_MS = 2_700;
+const SHOW_LOGIN_AFTER_MS = 9_000;
 
 export const SessionLoader = () => {
     const { t } = useTranslation();
+    const navigate = useNavigate();
+    const [isVerifying, setIsVerifying] = useState(false);
+    const [canRetry, setCanRetry] = useState(false);
+
+    useEffect(() => {
+        const verifyingTimer = window.setTimeout(() => setIsVerifying(true), VERIFYING_AFTER_MS);
+        const retryTimer = window.setTimeout(() => setCanRetry(true), SHOW_LOGIN_AFTER_MS);
+
+        return () => {
+            window.clearTimeout(verifyingTimer);
+            window.clearTimeout(retryTimer);
+        };
+    }, []);
 
     return (
         <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            className="flex w-full max-w-xs flex-col items-center rounded-2xl border border-light-10 bg-surface px-8 py-10 text-center shadow-custom"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="relative flex w-full max-w-sm flex-col items-center px-6 py-8 text-center"
         >
-            <div className="relative flex h-16 w-16 items-center justify-center">
-                <motion.span
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-2xl border border-primary"
-                    animate={{ scale: [1, 1.45], opacity: [0.6, 0] }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
-                />
-                <motion.div
-                    animate={{ y: [0, -3, 0] }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-light-10 bg-surface-hard"
-                >
-                    <BflowLogo className="h-8 w-auto" />
-                </motion.div>
-            </div>
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1/2 top-1/3 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                style={{ background: "radial-gradient(circle, rgb(255 255 255 / 0.05), transparent 70%)" }}
+            />
 
-            <p className="mt-7 flex items-baseline text-base font-semibold text-light">
+            <motion.div
+                animate={{ opacity: [0.88, 1, 0.88], scale: [0.98, 1, 0.98] }}
+                transition={{ duration: 2.4, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+                className="relative flex h-16 w-16 items-center justify-center"
+            >
+                <BflowLogo className="h-10 w-auto" />
+            </motion.div>
+
+            <p className="relative mt-7 text-[15px] font-medium tracking-[-0.015em] text-[#F5F5F7]">
                 {t("auth.oauthSigningIn")}
-                <span aria-hidden="true" className="ml-0.5 inline-flex">
-                    {Array.from({ length: DOTS }, (_, index) => (
-                        <motion.span
-                            key={index}
-                            animate={{ opacity: [0.2, 1, 0.2] }}
-                            transition={{ duration: 1.2, repeat: Infinity, delay: index * 0.2 }}
-                        >
-                            .
-                        </motion.span>
-                    ))}
-                </span>
             </p>
-            <p className="mt-1.5 text-sm text-helper">{t("auth.oauthPreparing")}</p>
+            <div className="mt-1.5 min-h-5 text-[13px] font-normal tracking-[0.005em] text-[#8E8E93]">
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.p
+                        key={isVerifying ? "verifying" : "preparing"}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18, ease: "easeInOut" }}
+                    >
+                        {t(isVerifying ? "auth.oauthVerifying" : "auth.oauthPreparing")}
+                    </motion.p>
+                </AnimatePresence>
+            </div>
 
-            <div className="mt-6 h-1 w-full overflow-hidden rounded-full bg-light-10">
+            <div
+                aria-hidden="true"
+                className="mt-7 h-[2px] w-36 overflow-hidden rounded-full bg-white/[0.08]"
+            >
                 <motion.div
-                    className="h-full w-1/3 rounded-full bg-primary"
+                    className="h-full w-1/3 rounded-full bg-white/55"
                     animate={{ x: ["-100%", "300%"] }}
-                    transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
                 />
             </div>
+
+            <AnimatePresence>
+                {canRetry && (
+                    <motion.button
+                        type="button"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18 }}
+                        onClick={() => void navigate("/auth/login", { replace: true })}
+                        className="relative mt-6 rounded-sm text-xs text-white/45 transition-colors hover:text-white/75 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/50"
+                    >
+                        {t("auth.oauthRetryLogin")}
+                    </motion.button>
+                )}
+            </AnimatePresence>
         </motion.div>
     );
 };

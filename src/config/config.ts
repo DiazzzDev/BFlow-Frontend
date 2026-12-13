@@ -2,7 +2,9 @@ const env = (name: string) => (import.meta.env[name] as string | undefined)?.tri
 const enabled = (name: string) => env(name).toLowerCase() === "true";
 
 export const config = {
-    API_BASE_URL: env("VITE_API_URL"),
+    // In development, route API requests through Vite so HttpOnly auth cookies
+    // remain first-party on localhost (including Safari/WebKit).
+    API_BASE_URL: import.meta.env.DEV ? "" : env("VITE_API_URL"),
     COGNITO_ISSUER: env("VITE_COGNITO_ISSUER"),
     COGNITO_DOMAIN: env("VITE_COGNITO_DOMAIN"),
     COGNITO_CLIENT_ID: env("VITE_COGNITO_CLIENT_ID"),

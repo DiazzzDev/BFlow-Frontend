@@ -33,15 +33,16 @@ export const useGetHistory = ({
     minimumAmount = null,
     maximumAmount = null,
     page = 0,
-    size = 20,
+    size,
     preview = false,
 }: UseGetHistoryParams = {}) => {
     const user = useAuthStore((state) => state.user);
+    const effectiveSize = size ?? (preview ? 8 : 20);
 
     return useQuery({
         queryKey: preview
-            ? ["history", "preview"]
-            : ["history", query, type, dateFrom, dateTo, dateFromInstant, dateToExclusiveInstant, filterWalletId, categoryIds, minimumAmount, maximumAmount, page, size],
+            ? ["history", "preview", effectiveSize]
+            : ["history", query, type, dateFrom, dateTo, dateFromInstant, dateToExclusiveInstant, filterWalletId, categoryIds, minimumAmount, maximumAmount, page, effectiveSize],
         queryFn: () =>
             getHistory({
                 query,
@@ -55,7 +56,7 @@ export const useGetHistory = ({
                 minimumAmount,
                 maximumAmount,
                 page,
-                size: preview ? 8 : size,
+                size: effectiveSize,
             }),
         enabled: !!user,
         staleTime: 1000 * 60 * 5,
