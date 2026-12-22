@@ -4,10 +4,16 @@ import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/auth/hooks/useAuth";
 import { LandingNavbar } from "@/modules/home/components/LandingNavbar";
 import { LandingFooter } from "@/modules/home/components/LandingFooter";
+import { usePageMetadata } from "@/hooks/usePageMetadata";
 
 export const NotFoundPage = () => {
     const { isAuthenticated } = useAuth();
     const homeTo = isAuthenticated ? "/app/dashboard" : "/";
+    usePageMetadata({
+        title: "Página no encontrada",
+        description: "La página que buscas no existe o fue movida.",
+        noIndex: true,
+    });
 
     return (
         <div className="flex min-h-screen flex-col bg-surface-hard text-light">
