@@ -17,6 +17,7 @@ import {
     authPrimaryButtonClass,
     authTextLinkClass,
 } from "@/modules/auth/utils/authStyles";
+import { PasswordInput } from "@/modules/auth/components/PasswordInput";
 
 interface LoginFormInputs {
     email: string;
@@ -209,14 +210,12 @@ export const LoginForm = ({ onSubmitLogin, onSubmitChallenge, isLoading, initial
                         <label className={authLabelClass} htmlFor="txtPassword">
                             {t("auth.password")}
                         </label>
-                        <input
+                        <PasswordInput
                             id="txtPassword"
-                            type="password"
                             autoComplete="current-password"
                             disabled={isLoading}
                             {...register("password")}
                             placeholder={t("auth.passwordPlaceholder")}
-                            className={authInputClass}
                         />
                         {isSubmitted && errors.password && (
                             <p className={authErrorClass}>{errors.password.message}</p>
